@@ -12,51 +12,35 @@ import 'package:orange150_rental/shared/models/item.dart';
 
 /// One shortcut in the category row.
 enum BrowseCategory {
-  /// Type gown.
-  gowns('Gowns', type: ItemType.gown),
+  /// "Gowns" = gowns and long gowns.
+  gowns('Gowns', types: {ItemType.gown, ItemType.longGown}),
 
-  /// Type long gown.
-  longGowns('Long Gowns', type: ItemType.longGown),
+  /// "Dress" = dresses (type added in migration 0020).
+  dress('Dress', types: {ItemType.dress}),
 
-  /// Type suit.
-  suits('Suits', type: ItemType.suit),
-
-  /// Type bearer.
-  bearer('Bearer', type: ItemType.bearer),
+  /// "Suit" = suits and bearer outfits.
+  suit('Suit', types: {ItemType.suit, ItemType.bearer}),
 
   /// Age group kids.
   kids('Kids', ageGroup: AgeGroup.kids),
 
   /// Age group adult.
-  adult('Adult', ageGroup: AgeGroup.adult);
+  adults('Adults', ageGroup: AgeGroup.adult);
 
-  const BrowseCategory(this.label, {this.type, this.ageGroup});
+  const BrowseCategory(this.label, {this.types, this.ageGroup});
 
-  /// Text under the icon.
+  /// Tab text.
   final String label;
 
-  /// The type this category filters on (type categories only).
-  final ItemType? type;
+  /// The types this tab shows (type tabs only).
+  final Set<ItemType>? types;
 
-  /// The age group this category filters on (age categories only).
+  /// The age group this tab shows (age tabs only).
   final AgeGroup? ageGroup;
 
-  /// True when [filter] already has this category switched on.
-  bool isSelectedIn(ItemFilter filter) =>
-      type != null ? filter.type == type : filter.ageGroup == ageGroup;
-
-  /// Tapping a category turns it on, or off again if it was on. Type and
-  /// age categories combine (e.g. Suits + Kids).
-  ItemFilter toggleIn(ItemFilter filter) {
-    if (type != null) {
-      return isSelectedIn(filter)
-          ? filter.copyWith(clearType: true)
-          : filter.copyWith(type: type);
-    }
-    return isSelectedIn(filter)
-        ? filter.copyWith(clearAgeGroup: true)
-        : filter.copyWith(ageGroup: ageGroup);
-  }
+  /// The Browse filter for this tab. Tabs are single-choice (Figma Home
+  /// page), so the filter holds only this tab's criterion.
+  ItemFilter get filter => ItemFilter(types: types, ageGroup: ageGroup);
 }
 
 /// Price chips in the filter sheet.

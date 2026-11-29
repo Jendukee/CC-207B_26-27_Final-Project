@@ -1,6 +1,6 @@
 // One product in the Browse grid (Figma design): a tall photo with an
 // availability badge in the top-left corner, then the name (2 lines max),
-// "Type · Size", the price in maroon with "/ rental", and "View details".
+// "Type · Size", and the price in red with "/ 3 days" (Figma Home page).
 // The whole card is one tap target that opens Item details.
 //
 // Badge text comes from the availability logic (catalog_rules.dart):
@@ -26,6 +26,11 @@ import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/features/catalog/models/catalog_rules.dart';
 import 'package:orange150_rental/features/catalog/widgets/favorite_button.dart';
 import 'package:orange150_rental/shared/models/item.dart';
+
+// Figma card text colors.
+const Color _ink = Color(0xFF191718);
+const Color _muted = Color(0xFF6F696B);
+const Color _price = Color(0xFF751C2D);
 
 /// A grid card for one item.
 class ProductCard extends StatelessWidget {
@@ -67,7 +72,7 @@ class ProductCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.8),
+          side: const BorderSide(color: Color(0xFFE8E3E4), width: 0.8),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -115,10 +120,10 @@ class ProductCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
+                        color: _ink,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        height: 1.4,
+                        height: 1.5,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -126,10 +131,7 @@ class ProductCard extends StatelessWidget {
                       '${item.type.label} · ${item.size}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: _muted, fontSize: 10),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -139,41 +141,16 @@ class ProductCard extends StatelessWidget {
                             Formatters.peso(item.price),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: AppColors.maroon,
-                              fontSize: 14,
+                              color: _price,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         const SizedBox(width: 4),
                         const Text(
-                          '/ rental',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.arrow_forward,
-                          size: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                        SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            'View details',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          '/ 3 days',
+                          style: TextStyle(color: _muted, fontSize: 10),
                         ),
                       ],
                     ),
@@ -230,7 +207,7 @@ class _Badge extends StatelessWidget {
         'AVAILABLE ON YOUR DATE',
         AppColors.success,
       ),
-      null => ('AVAILABLE', AppColors.textPrimary),
+      null => ('AVAILABLE', _ink),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -243,7 +220,7 @@ class _Badge extends StatelessWidget {
         maxLines: 2,
         style: TextStyle(
           color: color,
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
         ),

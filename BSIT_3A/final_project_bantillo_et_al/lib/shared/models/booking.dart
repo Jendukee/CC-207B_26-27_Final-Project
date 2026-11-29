@@ -57,6 +57,10 @@ class Booking {
     this.notes,
     this.preferredPaymentMethod,
     this.customerFullName,
+    // Return penalties (0019). Optional, default 0, so older code and
+    // tests that build a Booking without them keep working.
+    this.penaltyTotal = 0,
+    this.penaltyPaid = 0,
   });
 
   /// Builds a booking from a Supabase row.
@@ -92,6 +96,10 @@ class Booking {
       // Full name given with the booking (migration 0012); null on older
       // bookings.
       customerFullName: map['customer_full_name'] as String?,
+      // Return penalties (0019); 0 when the columns are missing (before
+      // the migration) or not selected.
+      penaltyTotal: (map['penalty_total'] as num? ?? 0).toDouble(),
+      penaltyPaid: (map['penalty_paid'] as num? ?? 0).toDouble(),
     );
   }
 
@@ -165,6 +173,23 @@ class Booking {
   /// Full name the customer gave at checkout (Card 1). The signature is
   /// checked against this name (migration 0012). Null on older bookings.
   final String? customerFullName;
+
+  /// Return penalty (late fee + damage charge) set by the return
+  /// checklist (bookings.penalty_total, 0019). 0 when there is none.
+  final double penaltyTotal;
+
+  /// Penalty payments recorded so far (bookings.penalty_paid, 0019).
+  final double penaltyPaid;
+
+  /// Penalty still owed in pesos (never negative). Worked out in
+  /// centavos so e.g. 900 - 600.1 is exactly 299.90.
+  double get penaltyDue {
+    final cents = (penaltyTotal * 100).round() - (penaltyPaid * 100).round();
+    return cents <= 0 ? 0 : cents / 100;
+  }
+
+  /// True when the customer still owes part of a return penalty.
+  bool get hasPenaltyDue => penaltyDue > 0;
 
   /// True when the e-contract was signed with a typed name.
   bool get isSigned => (signedName ?? '').trim().isNotEmpty;

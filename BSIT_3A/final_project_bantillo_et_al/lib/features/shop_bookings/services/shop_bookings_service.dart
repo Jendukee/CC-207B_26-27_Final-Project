@@ -5,6 +5,8 @@
 // items, payments (SELECT grants come from 0006_table_grants.sql). Writes go
 // ONLY through the SQL functions in supabase/migrations/0002_shop_bookings.sql:
 //   * record_payment(...)        payment + amount_paid + pending -> reserved
+//                                (0019: or a 'penalty' payment, which adds
+//                                to penalty_paid on a returned booking)
 //   * update_booking_status(...) cancel / rented_out / returned
 //
 // Reserving makes the booking's items block their dates. If another booking
@@ -64,8 +66,11 @@ class ShopBookingsService {
 
   // Customer redesign 2: checklists(kind, created_at) too, a READ only, for
   // the Picked up / Returned dates on the status card's timeline.
+  // Return penalties (0019): the return checklist's late fee, damage
+  // charge and damage notes too, for the staff "Penalty" card.
   static const String _detailColumns =
-      '$_listColumns, payments(*), checklists(kind, created_at)';
+      '$_listColumns, payments(*), '
+      'checklists(kind, created_at, late_fee, damage_charge, damage_notes)';
 
   /// Bookings matching [filter], newest first.
   Future<List<ShopBooking>> listBookings(ShopBookingFilter filter) async {
@@ -75,7 +80,11 @@ class ShopBookingsService {
       // Status. Pending and expired are refined below, because a pending
       // row past expires_at is displayed as expired.
       final status = filter.status;
-      if (status == BookingStatus.pending) {
+      if (filter.penaltyDue) {
+        // 0019: returned bookings that still owe a return penalty.
+        // penalty_due is a generated column (penalty_total - penalty_paid).
+        request = request.eq('status', 'returned').gt('penalty_due', 0);
+      } else if (status == BookingStatus.pending) {
         request = request.eq('status', 'pending');
       } else if (status == BookingStatus.expired) {
         request = request.inFilter('status', ['pending', 'expired']);
@@ -108,7 +117,7 @@ class ShopBookingsService {
           .limit(listLimit);
 
       final bookings = rows.map(ShopBooking.fromMap).toList();
-      if (status == null) return bookings;
+      if (status == null || filter.penaltyDue) return bookings;
       // Keep only rows whose DISPLAYED status matches the chip.
       return bookings
           .where((b) => BookingRules.effectiveStatus(b.booking) == status)

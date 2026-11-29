@@ -119,6 +119,24 @@ void main() {
       expect(CalendarRules.matches(suitOnly, gowns), isFalse);
     });
 
+    test('categories are the Browse groups: Suit includes bearer', () {
+      const bearer = CalendarItem(
+        id: 'b1',
+        name: 'Ring Bearer Set',
+        type: ItemType.bearer,
+        size: '6',
+      );
+      final b = _booking('c', event, items: const [bearer]);
+      expect(
+        CalendarRules.matches(b, const CalendarFilter(type: ItemType.suit)),
+        isTrue,
+      );
+      expect(
+        CalendarRules.matches(b, const CalendarFilter(type: ItemType.gown)),
+        isFalse,
+      );
+    });
+
     test('item filter wins over category', () {
       const item = CalendarFilter(type: ItemType.gown, itemId: 'suit1');
       expect(CalendarRules.matches(suitOnly, item), isTrue);

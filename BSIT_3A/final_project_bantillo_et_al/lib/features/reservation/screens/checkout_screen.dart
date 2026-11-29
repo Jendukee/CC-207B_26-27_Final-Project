@@ -53,6 +53,7 @@ import 'package:orange150_rental/features/reservation/widgets/reservation_step_i
 import 'package:orange150_rental/shared/models/booking.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 import 'package:orange150_rental/shared/models/payment_plan.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// Everything the checkout needs, loaded together.
 class _CheckoutData {
@@ -383,7 +384,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         return Scaffold(
           backgroundColor: theme.colorScheme.surfaceContainerLow,
           // Customer redesign 2: shared header with the Orange 150 mark (H4).
-          appBar: const BrandAppBar(title: 'Checkout'),
+          appBar: const BrandAppBar(
+            backgroundColor: CustomerColors.header,
+            showLogo: false,
+            titleTextStyle: CustomerColors.headerTitle,
+            title: 'Checkout',
+          ),
           body: switch (snapshot.connectionState) {
             ConnectionState.done when snapshot.hasError => ErrorView(
               message: widget.eventDate == null

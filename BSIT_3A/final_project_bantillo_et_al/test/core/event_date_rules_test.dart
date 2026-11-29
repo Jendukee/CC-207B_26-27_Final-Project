@@ -55,6 +55,17 @@ void main() {
     ]);
   });
 
+  test('earliest event date is tomorrow (pick-up today), across months', () {
+    expect(
+      EventDateRules.earliestEventDate(DateTime(2026, 11, 29, 21, 30)),
+      DateTime(2026, 11, 30),
+    );
+    expect(
+      EventDateRules.earliestEventDate(DateTime(2026, 12, 31, 8)),
+      DateTime(2027, 1, 1),
+    );
+  });
+
   test('nearestFree never suggests a date before the earliest allowed', () {
     final suggestions = EventDateRules.nearestFree(
       DateTime(2026, 12, 24),

@@ -16,6 +16,7 @@ import 'package:orange150_rental/features/shop_bookings/models/shop_booking_filt
 import 'package:orange150_rental/features/shop_bookings/screens/record_payment_screen.dart';
 import 'package:orange150_rental/features/shop_bookings/screens/shop_booking_details_screen.dart';
 import 'package:orange150_rental/features/shop_bookings/screens/shop_bookings_list_screen.dart';
+import 'package:orange150_rental/shared/models/payment.dart';
 
 /// /shop/bookings, /shop/bookings/:bookingId, /shop/bookings/:bookingId/payment
 final List<RouteBase> shopBookingsRoutes = [
@@ -40,8 +41,15 @@ final List<RouteBase> shopBookingsRoutes = [
         // full-screen checklists, and pushing a shell page from there
         // crashed with duplicate page keys ("!keyReservation.contains").
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            RecordPaymentScreen(bookingId: state.pathParameters['bookingId']!),
+        builder: (context, state) => RecordPaymentScreen(
+          bookingId: state.pathParameters['bookingId']!,
+          // 0019: ?kind=penalty pre-selects the Penalty kind.
+          initialKind:
+              state.uri.queryParameters[RecordPaymentScreen.kindParam] ==
+                  PaymentKind.penalty.dbValue
+              ? PaymentKind.penalty
+              : null,
+        ),
       ),
     ],
   ),

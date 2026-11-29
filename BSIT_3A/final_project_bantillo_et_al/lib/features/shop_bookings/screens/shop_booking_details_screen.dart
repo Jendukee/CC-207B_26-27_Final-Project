@@ -26,6 +26,12 @@
 // for the next step, the others outlined, Cancel red with a confirmation
 // (H4, H5, H7, H8). The next-step button left the status card.
 //
+// Return penalties (0019): when the booking has a penalty, a "Penalty"
+// card (late fee, damage charge, damage notes, total, paid and "Penalty
+// due: ₱X" or "Penalty paid" in green). While a penalty is due the sticky
+// bar's main button is "Record penalty payment", which opens Record
+// payment with ?kind=penalty, and the bar shows the penalty due.
+//
 // OWNER: Member 3.
 
 import 'package:flutter/material.dart';
@@ -44,10 +50,12 @@ import 'package:orange150_rental/features/shop_bookings/models/booking_rules.dar
 import 'package:orange150_rental/features/shop_bookings/models/payment_rules.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking.dart';
 import 'package:orange150_rental/features/shop_bookings/models/staff_status_text.dart';
+import 'package:orange150_rental/features/shop_bookings/screens/record_payment_screen.dart';
 import 'package:orange150_rental/features/shop_bookings/services/shop_bookings_service.dart';
 import 'package:orange150_rental/features/shop_bookings/widgets/detail_section.dart';
 import 'package:orange150_rental/shared/models/booking.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
+import 'package:orange150_rental/shared/models/payment.dart';
 
 /// The staff "Booking Details" screen.
 class ShopBookingDetailsScreen extends StatefulWidget {
@@ -138,6 +146,12 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
   void _recordPayment() =>
       _pushAndReload('${RoutePaths.shopBookings}/${widget.bookingId}/payment');
 
+  /// Record payment with the Penalty kind pre-selected (0019).
+  void _recordPenaltyPayment() => _pushAndReload(
+    '${RoutePaths.shopBookings}/${widget.bookingId}/payment'
+    '?${RecordPaymentScreen.kindParam}=${PaymentKind.penalty.dbValue}',
+  );
+
   /// Release checklist (checklist feature, by path).
   void _markPickedUp() => _pushAndReload(
     RoutePaths.releaseChecklist.replaceFirst(':bookingId', widget.bookingId),
@@ -196,7 +210,8 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
     final bar = booking == null || _error != null
         ? null
         : _actionBar(booking.booking);
-    final background = Theme.of(context).colorScheme.surfaceContainerLow;
+    // Figma "Bookings Details": white cards on the light blush page.
+    const background = AppColors.blush;
     if (widget.embedded) {
       // Side panel: no Scaffold, so the bar goes under the scrolling body.
       return ColoredBox(
@@ -244,21 +259,22 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
               constraints.maxWidth >=
               ShopBookingDetailsScreen.twoColumnBreakpoint;
 
-          // Shop-side redesign: the customer details order, i.e. status,
-          // customer, item, schedule, payment, signed agreement (then the
-          // measurements staff need at fitting). The actions are in the
-          // sticky bar, not in a card.
+          // Figma "Bookings Details": status, payment and its history on
+          // the left; customer, rental details, measurements and the
+          // e-contract on the right. The actions are in the sticky bar.
           final left = [
             _statusCard(booking),
+            _paymentSection(booking.booking),
+            // 0019: only when the return set a penalty.
+            if (booking.booking.penaltyTotal > 0) _penaltySection(booking),
+            _historySection(booking),
+          ];
+          final right = [
             _customerSection(booking),
             _itemsSection(booking),
             _scheduleSection(booking.booking),
-          ];
-          final right = [
-            _paymentSection(booking.booking),
-            _historySection(booking),
-            _contractSection(booking.booking),
             _measurementsSection(booking.booking),
+            _contractSection(booking.booking),
           ];
 
           return SingleChildScrollView(
@@ -298,15 +314,24 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
     );
     if (!widget.embedded) return card; // the reference is in the header
-    // Side panel (no header): the reference above the card.
+    // Side panel (no header): "BOOKING DETAILS" and the reference above
+    // the card, as in the design.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Text(
+          'BOOKING DETAILS',
+          style: TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 11,
+            letterSpacing: 1.1,
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(top: 4, bottom: 12),
           child: Text(
             'Ref ${row.referenceNo}',
-            style: Theme.of(context).textTheme.titleLarge,
+            style: const TextStyle(color: AppColors.inkDark, fontSize: 18),
           ),
         ),
         card,
@@ -343,7 +368,51 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
         label: const Text('Mark returned'),
       );
     }
+    // 0019: after the return, collect any penalty still due.
+    if (BookingRules.canRecordPenaltyPayment(booking)) {
+      return FilledButton.icon(
+        onPressed: _busy ? null : _recordPenaltyPayment,
+        icon: const Icon(Icons.add_card),
+        label: const Text('Record penalty payment'),
+      );
+    }
     return null;
+  }
+
+  /// Return penalties (0019): what the return charged and what is paid.
+  Widget _penaltySection(ShopBooking booking) {
+    final row = booking.booking;
+    final charges = booking.returnCharges;
+    final notes = charges?.damageNotes ?? '';
+    return DetailSection(
+      title: 'Penalty',
+      icon: Icons.report_outlined,
+      children: [
+        if (charges != null) ...[
+          DetailRow(label: 'Late fee', value: Formatters.peso(charges.lateFee)),
+          DetailRow(
+            label: 'Damage charge',
+            value: Formatters.peso(charges.damageCharge),
+          ),
+          if (notes.isNotEmpty) DetailRow(label: 'Damage notes', value: notes),
+        ],
+        DetailRow(label: 'Total', value: Formatters.peso(row.penaltyTotal)),
+        DetailRow(label: 'Paid', value: Formatters.peso(row.penaltyPaid)),
+        // Due in red, or settled in green; icon + text, never color only.
+        if (row.hasPenaltyDue)
+          NoticeBox(
+            icon: Icons.error_outline,
+            color: AppColors.deepRed,
+            text: 'Penalty due: ${Formatters.peso(row.penaltyDue)}',
+          )
+        else
+          const NoticeBox(
+            icon: Icons.check_circle_outline,
+            color: AppColors.success,
+            text: 'Penalty paid',
+          ),
+      ],
+    );
   }
 
   /// Customer name and mobile number.
@@ -601,8 +670,25 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
   }
 
   /// "Balance ₱875.00" (or "Fully paid") for the bar's left side.
+  /// 0019: while a penalty is due, "Penalty due ₱300.00" instead.
   Widget _balanceSummary(Booking booking) {
     final theme = Theme.of(context);
+    if (BookingRules.canRecordPenaltyPayment(booking)) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Penalty due', style: theme.textTheme.bodySmall),
+          Text(
+            Formatters.peso(booking.penaltyDue),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: AppColors.deepRed,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

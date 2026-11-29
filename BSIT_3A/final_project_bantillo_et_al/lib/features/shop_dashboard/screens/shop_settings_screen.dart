@@ -39,6 +39,7 @@ import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/shop_settings_form.dart';
 import 'package:orange150_rental/shared/models/app_user.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
 
 /// The Shop settings screen.
 class ShopSettingsScreen extends StatefulWidget {
@@ -234,32 +235,35 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmLeave();
       },
-      child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        appBar: const BrandAppBar(
-          title: 'Shop settings',
-          backgroundColor: AppColors.maroonDeep, // as on the Dashboard
-          showLogo: false, // no hanger mark on staff headers
+      child: Theme(
+        data: staffFormTheme(Theme.of(context)),
+        child: Scaffold(
+          backgroundColor: AppColors.blush, // staff page color (Figma)
+          appBar: const BrandAppBar(
+            title: 'Shop settings',
+            backgroundColor: AppColors.maroonDeep, // as on the Dashboard
+            showLogo: false, // no hanger mark on staff headers
+          ),
+          bottomNavigationBar: (_owner && _saved != null && !_loading)
+              ? StickyActionBar(
+                  message: dirty ? 'You have unsaved changes.' : null,
+                  action: FilledButton.icon(
+                    onPressed: (dirty && !_saving) ? _save : null,
+                    icon: _saving
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: 'Saving',
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(_saving ? 'Saving...' : 'Save'),
+                  ),
+                )
+              : null,
+          body: _body(),
         ),
-        bottomNavigationBar: (_owner && _saved != null && !_loading)
-            ? StickyActionBar(
-                message: dirty ? 'You have unsaved changes.' : null,
-                action: FilledButton.icon(
-                  onPressed: (dirty && !_saving) ? _save : null,
-                  icon: _saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            semanticsLabel: 'Saving',
-                          ),
-                        )
-                      : const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Saving...' : 'Save'),
-                ),
-              )
-            : null,
-        body: _body(),
       ),
     );
   }

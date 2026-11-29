@@ -3,6 +3,8 @@
 //   * which checkboxes to show (the garment itself + each inclusion)
 //   * when "Release items" is allowed
 //   * penalty validation (0 or more)
+//   * return penalties (0019): late fee and damage charge validated
+//     separately, their total, and damage notes required with a charge
 //   * the late return fee (Phase 3): the shop's fee per day after the
 //     return date. Shop settings (0016): the rate is passed in as
 //     `perDay` (the owner's value from ShopSettingsService); left out, it
@@ -101,17 +103,38 @@ abstract final class ChecklistRules {
 
   /// Penalty field validator: a number from 0 up to [maxPenalty] with at
   /// most 2 decimals. Uses the shared Validators for the range check.
-  static String? validatePenalty(String? value) {
+  static String? validatePenalty(String? value) =>
+      _validateMoney(value, fieldName: 'Penalty', noun: 'a penalty');
+
+  /// Return penalties (0019): the late fee field (same rules as a
+  /// penalty, its own wording).
+  static String? validateLateFee(String? value) =>
+      _validateMoney(value, fieldName: 'Late fee', noun: 'a late fee');
+
+  /// Return penalties (0019): the damage charge field.
+  static String? validateDamageCharge(String? value) => _validateMoney(
+    value,
+    fieldName: 'Damage charge',
+    noun: 'a damage charge',
+  );
+
+  /// 0 to [maxPenalty], at most 2 decimals. [noun] is used in the
+  /// "Enter ... of 0 or more." message.
+  static String? _validateMoney(
+    String? value, {
+    required String fieldName,
+    required String noun,
+  }) {
     final rangeError = Validators.numberRange(
       value,
       min: 0,
       max: maxPenalty,
-      fieldName: 'Penalty',
+      fieldName: fieldName,
     );
     if (rangeError != null) {
       // Clearer wording for the common mistake of a negative number.
       final number = num.tryParse((value ?? '').trim());
-      if (number != null && number < 0) return 'Enter a penalty of 0 or more.';
+      if (number != null && number < 0) return 'Enter $noun of 0 or more.';
       return rangeError;
     }
     final number = num.parse(value!.trim());
@@ -124,6 +147,37 @@ abstract final class ChecklistRules {
   /// The penalty as a number (0 when the field is empty or invalid).
   static double parsePenalty(String? value) =>
       double.tryParse((value ?? '').trim()) ?? 0;
+
+  /// Return penalties (0019): the total penalty, late fee + damage
+  /// charge, added in centavos (so 0.1 + 0.2 is exactly 0.30). Negative
+  /// parts count as 0 (the fields reject them anyway).
+  static double totalPenalty({
+    required double lateFee,
+    required double damageCharge,
+  }) {
+    int cents(double pesos) => pesos <= 0 ? 0 : (pesos * 100).round();
+    return (cents(lateFee) + cents(damageCharge)) / 100;
+  }
+
+  /// Shown under the damage charge field.
+  static const String damageChargeHelper =
+      'Add the cost of damage or missing accessories.';
+
+  /// Shown on the damage notes when a charge is set but no notes.
+  static const String damageNotesRequired =
+      'Describe the damage before adding a charge.';
+
+  /// Damage notes are required once a damage charge above 0 is entered
+  /// (the save_checklist SQL function checks the same rule).
+  static String? validateDamageNotes(
+    String? notes, {
+    required double damageCharge,
+  }) {
+    if (damageCharge > 0 && (notes ?? '').trim().isEmpty) {
+      return damageNotesRequired;
+    }
+    return null;
+  }
 
   // ---------------------------------------------------------------------------
   // Late return fee (Phase 3, rental term 5: ₱200 per extra day)

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/widgets/ai_label.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 import 'package:orange150_rental/core/widgets/contact_shop.dart';
 import 'package:orange150_rental/features/assistant/services/assistant_service.dart';
 
@@ -141,32 +141,27 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      // Figma "AI Assistant": red header, cream avatar, bold white title.
       appBar: AppBar(
+        backgroundColor: CustomerColors.header,
+        foregroundColor: Colors.white,
+        titleTextStyle: CustomerColors.headerTitle,
         title: Row(
           children: [
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
-                color: Colors.orange.shade100,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFBEEE2),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.auto_awesome,
-                color: Colors.deepOrange.shade700,
+                color: CustomerColors.brand,
               ),
             ),
             const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Style Assistant'),
-                Text(
-                  'Orange 150',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
-                ),
-              ],
-            ),
+            const Text('AI Assistant'),
           ],
         ),
       ),
@@ -174,7 +169,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         children: [
           Container(
             width: double.infinity,
-            color: Colors.orange.shade50,
+            color: const Color(0xFFFDF3E1),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
@@ -189,7 +184,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
                 // UI audit #9: a human fallback, always visible at the top
                 // of the chat (opens a dialog with Call and Copy).
-                const ContactShopButton(),
+                const ContactShopButton(outlined: true),
               ],
             ),
           ),
@@ -230,7 +225,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 children: _suggestions.map((suggestion) {
                   return ActionChip(
                     label: Text(suggestion),
-                    backgroundColor: Colors.orange.shade50,
+                    backgroundColor: const Color(0xFFFDF3E1),
                     onPressed: () => _sendMessage(suggestedMessage: suggestion),
                   );
                 }).toList(),
@@ -253,7 +248,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isUser ? Colors.deepOrange.shade600 : Colors.grey.shade100,
+          color: isUser ? _userBubble : _botBubble,
           borderRadius: BorderRadius.circular(18).copyWith(
             bottomRight: isUser ? const Radius.circular(4) : null,
             bottomLeft: !isUser ? const Radius.circular(4) : null,
@@ -307,7 +302,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: _botBubble,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
@@ -340,16 +335,16 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'Ask about outfits or rentals...',
+                  hintText: 'Ask about outfits or rental...',
                   filled: true,
-                  fillColor: Colors.grey.shade100,
+                  fillColor: const Color(0xFFF0F0F0),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFD9D9D9)),
                   ),
                 ),
                 onSubmitted: (_) => _sendMessage(),
@@ -361,7 +356,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
               tooltip: 'Send message', // UI audit #39
               icon: const Icon(Icons.send_rounded),
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.maroon,
+                minimumSize: const Size(48, 48),
+                backgroundColor: const Color(0xFF8B1A2B),
                 foregroundColor: Colors.white,
                 disabledBackgroundColor: Colors.grey.shade300,
               ),
@@ -372,3 +368,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 }
+
+// Figma chat bubble colors. White on the orange bubble is about 4.6:1.
+const Color _userBubble = Color(0xFFD9480F);
+const Color _botBubble = Color(0xFFF2F2F2);

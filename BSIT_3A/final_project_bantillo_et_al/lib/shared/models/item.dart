@@ -14,6 +14,9 @@ enum ItemType {
   /// Long gowns (added in the customer redesign, migration 0010).
   longGown('long_gown', 'Long gown'),
 
+  /// Dresses (migration 0020).
+  dress('dress', 'Dress'),
+
   /// Suits and barong.
   suit('suit', 'Suit'),
 
@@ -31,6 +34,25 @@ enum ItemType {
   /// Parses the database value.
   static ItemType fromDb(String value) =>
       values.firstWhere((e) => e.dbValue == value, orElse: () => gown);
+
+  /// The three type groups shown everywhere a type is chosen (the customer
+  /// Browse tabs): Gowns, Dress, Suit.
+  static const List<ItemType> tabs = [gown, dress, suit];
+
+  /// The group this type belongs to: long gowns are Gowns, bearer outfits
+  /// are Suit.
+  ItemType get tab => switch (this) {
+    longGown => gown,
+    bearer => suit,
+    _ => this,
+  };
+
+  /// Group name: "Gowns", "Dress" or "Suit".
+  String get tabLabel => switch (tab) {
+    gown => 'Gowns',
+    dress => 'Dress',
+    _ => 'Suit',
+  };
 }
 
 /// items.age_group

@@ -97,8 +97,11 @@ class DashboardHero extends StatelessWidget {
           ),
         );
 
-        final perRow = inner >= 1000
-            ? 5
+        // 0019: six tiles now (Unpaid penalties): all six in one row from
+        // 1200 px, two rows of three from 600 px, three rows of two on
+        // phones.
+        final perRow = inner >= 1200
+            ? 6
             : inner >= 600
             ? 3
             : 2;

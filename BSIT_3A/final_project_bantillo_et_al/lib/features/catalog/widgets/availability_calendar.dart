@@ -32,7 +32,7 @@ class AvailabilityCalendar extends StatefulWidget {
   /// Days already held by reserved / rented-out bookings.
   final Set<DateTime> blockedDays;
 
-  /// First event date allowed (2 days from today).
+  /// First event date allowed (tomorrow).
   final DateTime earliest;
 
   /// Last date shown.

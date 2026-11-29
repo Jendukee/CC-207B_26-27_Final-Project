@@ -32,6 +32,7 @@ import 'package:orange150_rental/features/profile/services/profile_service.dart'
 import 'package:orange150_rental/features/profile/widgets/profile_contact_editor.dart';
 import 'package:orange150_rental/features/profile/widgets/profile_measurements_editor.dart';
 import 'package:orange150_rental/shared/models/customer_booking_tab.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// The Me page.
 class ProfileScreen extends StatefulWidget {
@@ -198,7 +199,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: theme.colorScheme.surfaceContainerLow,
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
-        title: 'Profile',
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
+        title: 'My Profile',
         actions: [
           if (session.isSignedIn)
             IconButton(

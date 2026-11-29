@@ -10,9 +10,12 @@
 //            Ivory Ball Gown
 //            Dec 9 – Dec 11, 2026 (event Dec 10)
 //            Paid ₱875.00 · Balance ₱875.00
+//            Penalty due ₱300.00      <- red, only when a return penalty
+//                                        is still owed (0019)
 //
-// The selected card (side panel on wide screens) gets a maroon border, not
-// only a color change (H1, accessibility).
+// Figma "Bookings": blush card with a soft pink border and a round photo.
+// The selected card (side panel on wide screens) gets a thicker maroon
+// border, not only a color change (H1, accessibility).
 //
 // OWNER: Member 3.
 
@@ -50,18 +53,18 @@ class ShopBookingCard extends StatelessWidget {
     final photo = booking.items.isEmpty ? null : booking.items.first.photoUrl;
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       elevation: 0,
-      color: theme.colorScheme.surface,
+      color: const Color(0xFFFBF6F7),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         side: selected
             ? const BorderSide(color: AppColors.maroon, width: 2)
-            : BorderSide.none,
+            : const BorderSide(color: Color(0xFFE2B9C1)),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Semantics(
           selected: selected,
           child: Padding(
@@ -74,7 +77,10 @@ class ShopBookingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'Ref ${row.referenceNo}',
-                        style: theme.textTheme.bodySmall,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                     StatusChip.booking(BookingRules.effectiveStatus(row)),
@@ -84,10 +90,9 @@ class ShopBookingCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                    ClipOval(
                       child: SizedBox.square(
-                        dimension: 64,
+                        dimension: 56,
                         child: photo == null
                             ? _noPhoto(theme)
                             : Image.network(
@@ -104,7 +109,11 @@ class ShopBookingCard extends StatelessWidget {
                         children: [
                           Text(
                             booking.customerName,
-                            style: theme.textTheme.titleSmall,
+                            style: const TextStyle(
+                              color: AppColors.inkDark,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                           if (booking.items.isNotEmpty)
                             Text(
@@ -129,6 +138,31 @@ class ShopBookingCard extends StatelessWidget {
                                   : AppColors.textPrimary,
                             ),
                           ),
+                          // Return penalties (0019): a small red label when
+                          // a penalty is still owed (icon + text, H1).
+                          if (row.hasPenaltyDue) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.report_outlined,
+                                  size: 16,
+                                  color: AppColors.deepRed,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'Penalty due '
+                                    '${Formatters.peso(row.penaltyDue)}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: AppColors.deepRed,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -143,7 +177,7 @@ class ShopBookingCard extends StatelessWidget {
   }
 
   Widget _noPhoto(ThemeData theme) => ColoredBox(
-    color: theme.colorScheme.surfaceContainerHighest,
+    color: const Color(0xFFD9D9D9),
     child: Icon(Icons.checkroom, color: theme.colorScheme.onSurfaceVariant),
   );
 }

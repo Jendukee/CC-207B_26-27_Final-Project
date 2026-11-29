@@ -19,6 +19,7 @@ import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/features/profile/models/data_deletion_request.dart';
 import 'package:orange150_rental/features/profile/models/profile_data.dart';
 import 'package:orange150_rental/features/profile/services/profile_service.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// Privacy consent and data deletion.
 class PrivacyScreen extends StatefulWidget {
@@ -163,7 +164,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surfaceContainerLow,
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
-      appBar: const BrandAppBar(title: 'Privacy and data'),
+      appBar: const BrandAppBar(
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
+        title: 'Privacy and data',
+      ),
       body: FutureBuilder<ProfileData>(
         future: _profile,
         builder: (context, snapshot) {

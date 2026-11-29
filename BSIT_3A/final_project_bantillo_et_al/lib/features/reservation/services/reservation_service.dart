@@ -121,7 +121,7 @@ class ReservationService {
     });
   }
 
-  /// Earliest event date a customer can choose (2 days from today).
+  /// Earliest event date a customer can choose (tomorrow).
   static DateTime earliestEventDate([DateTime? now]) =>
       EventDateRules.earliestEventDate(now);
 

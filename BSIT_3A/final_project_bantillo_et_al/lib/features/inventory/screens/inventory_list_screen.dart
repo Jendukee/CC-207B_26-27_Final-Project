@@ -7,12 +7,10 @@
 // a labelled search field (#29), condition chips, go_router navigation to
 // the item form and room for the Add Item button (#30).
 //
-// Shop-side redesign (Phase 2): like the customer Browse page, a light grey
-// page, the search and the condition chips pinned on a white bar, and a
-// 2-column grid of item cards (photo, condition chip, name, type, size,
-// price) with skeleton cards while loading (H1, H4, H6). The description
-// and inclusions moved off the card to the item form (H8). Data and filters
-// are unchanged.
+// Figma "Inventory": white page, a heading ("A collection for every special
+// occasion.") with an Add item button, a bordered search field, condition
+// buttons (chosen = solid maroon) with the item count, and a grid of item
+// cards. Data and filters are unchanged.
 //
 // OWNER: Member 1.
 
@@ -131,7 +129,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
       return const CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(24, 16, 24, 24),
             sliver: InventoryGridSkeleton(),
           ),
         ],
@@ -171,9 +169,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            // Extra bottom space so the Add Item button never covers the
-            // last card (UI audit #30).
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) => SliverGrid.builder(
                 gridDelegate: inventoryGridDelegate(
@@ -197,9 +193,11 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final count = _isLoading || _errorMessage != null
+        ? null
+        : _filteredItems.length;
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      // Customer redesign 2: shared header with the Orange 150 mark (H4).
+      backgroundColor: Colors.white,
       appBar: BrandAppBar(
         // Staff header: dark maroon, as on the Dashboard.
         backgroundColor: AppColors.maroonDeep,
@@ -214,81 +212,159 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           ),
         ],
       ),
+      // Figma "Inventory": page heading with Add item, a bordered search
+      // field, condition buttons with the item count, then the grid.
       body: Column(
         children: [
-          // Shop-side redesign: search and chips pinned on a white bar.
-          Material(
-            color: Theme.of(context).colorScheme.surface,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        // UI audit #29: a visible label, not a placeholder only.
-                        labelText: 'Search inventory',
-                        hintText: 'Name, type, size or age group',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {});
-                                },
-                                icon: const Icon(Icons.clear),
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 12,
+                  children: [
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Inventory',
+                          style: TextStyle(
+                            color: AppColors.inkDark,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.75,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'A collection for every special occasion.',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add, size: 20),
+                      label: const Text('Add item'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.maroon,
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
-                  ),
-                  // UI audit #30: a single-choice filter with 4 options is shown
-                  // as chips (one tap, all options visible) instead of a dropdown.
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
+                  ],
+                ),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    // UI audit #29: a label for screen readers and a hint.
+                    labelText: 'Search inventory',
+                    hintText: 'Search your collection...',
+                    floatingLabelBehavior: FloatingLabelBehavior.never,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.clear),
+                          )
+                        : null,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: AppColors.outlineSoft,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        for (final condition in <ItemCondition?>[
-                          null,
-                          ...ItemCondition.values,
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(
-                                condition?.label ?? 'All active items',
-                              ),
-                              selected: _selectedCondition == condition,
-                              onSelected: (_) => setState(
-                                () => _selectedCondition = condition,
-                              ),
-                            ),
-                          ),
-                      ],
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: AppColors.maroon),
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 16),
+                // UI audit #30: one tap, all options visible. Chosen = solid
+                // maroon, others outlined.
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final condition in <ItemCondition?>[
+                              null,
+                              ...ItemCondition.values,
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: _conditionButton(condition),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (count != null)
+                      Text(
+                        '$count ${count == 1 ? 'item' : 'items'}',
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 14,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
           Expanded(child: _buildBody()),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Item'),
-      ),
+    );
+  }
+
+  /// One condition filter button.
+  Widget _conditionButton(ItemCondition? condition) {
+    final selected = _selectedCondition == condition;
+    final label = condition?.label ?? 'All active items';
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+    );
+    void select() => setState(() => _selectedCondition = condition);
+    return Semantics(
+      selected: selected,
+      child: selected
+          ? FilledButton(
+              onPressed: select,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.maroon,
+                minimumSize: const Size(0, 44),
+                shape: shape,
+              ),
+              child: Text(label),
+            )
+          : OutlinedButton(
+              onPressed: select,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textMuted,
+                side: const BorderSide(color: Color(0xFF725858)),
+                minimumSize: const Size(0, 44),
+                shape: shape,
+              ),
+              child: Text(label),
+            ),
     );
   }
 }

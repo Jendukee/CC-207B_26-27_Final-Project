@@ -1,80 +1,55 @@
-// Text category tabs under the Browse search bar: All, Gowns, Long Gowns,
-// Suits, Bearer, Kids, Adult. The selected tab is dark with a short
-// underline (selection is shown by weight and the line, not color alone).
-//
-// Logic (unchanged from the customer redesign, Phase 1):
-//   * a category tab switches its filter on, or off again when tapped twice
-//   * type and age categories combine (e.g. Suits + Kids)
-//   * "All" clears both the type and the age-group filter
+// Text tabs under the Browse search bar (Figma "browse"): All, Gowns,
+// Dress, Suit, Kids, Adults on the red header. One tab is chosen at a
+// time; the chosen tab is white with a short white underline, the others
+// light grey (shown by the line too, not color alone).
 //
 // OWNER: Member 1.
 
 import 'package:flutter/material.dart';
 
-import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/features/catalog/models/catalog_rules.dart';
-import 'package:orange150_rental/features/catalog/models/item_filter.dart';
 
 /// The category tabs.
 class CategoryRow extends StatelessWidget {
-  /// Creates the tabs for the current [filter].
+  /// Creates the tabs with [selected] chosen (null = All).
   const CategoryRow({
     super.key,
-    required this.filter,
-    required this.onTap,
-    required this.onAll,
-    this.trailing,
+    required this.selected,
+    required this.onSelected,
   });
 
-  /// A button pinned at the right end, e.g. the Favorites heart.
-  final Widget? trailing;
+  /// The chosen tab, or null for All.
+  final BrowseCategory? selected;
 
-  /// Current filter (decides which tabs look selected).
-  final ItemFilter filter;
-
-  /// Called with the tapped category.
-  final ValueChanged<BrowseCategory> onTap;
-
-  /// Called when "All" is tapped.
-  final VoidCallback onAll;
+  /// Called with the tapped tab (null for All).
+  final ValueChanged<BrowseCategory?> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final noCategory = filter.type == null && filter.ageGroup == null;
-    final tabs = ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      children: [
-        _CategoryTab(label: 'All', selected: noCategory, onTap: onAll),
-        for (final category in BrowseCategory.values)
-          _CategoryTab(
-            label: category.label,
-            selected: category.isSelectedIn(filter),
-            onTap: () => onTap(category),
-          ),
-      ],
-    );
     return SizedBox(
       height: 48,
-      // Customer redesign 2: [trailing] (the Favorites heart) is pinned to
-      // the right, OUTSIDE the scrolling list, so it never scrolls away
-      // (H6 recognition, H7 efficiency).
-      child: trailing == null
-          ? tabs
-          : Row(
-              children: [
-                Expanded(child: tabs),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: trailing,
-                ),
-              ],
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        children: [
+          _CategoryTab(
+            label: 'All',
+            selected: selected == null,
+            onTap: () => onSelected(null),
+          ),
+          for (final category in BrowseCategory.values)
+            _CategoryTab(
+              label: category.label,
+              selected: selected == category,
+              onTap: () => onSelected(category),
             ),
+        ],
+      ),
     );
   }
 }
 
-/// One text tab with an underline when selected. The tap area is at
+// One text tab with an underline when selected. The tap area is at
 /// least 48 px tall.
 class _CategoryTab extends StatelessWidget {
   const _CategoryTab({
@@ -107,13 +82,10 @@ class _CategoryTab extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    // textSecondary instead of light grey: passes WCAG AA.
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    letterSpacing: 0.2,
+                    // #BDBABA on the red header is about 6:1 (WCAG AA).
+                    color: selected ? Colors.white : const Color(0xFFBDBABA),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -122,7 +94,7 @@ class _CategoryTab extends StatelessWidget {
                   width: selected ? 20 : 0,
                   height: 2,
                   decoration: BoxDecoration(
-                    color: AppColors.textPrimary,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),

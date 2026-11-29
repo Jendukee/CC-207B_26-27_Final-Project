@@ -2,6 +2,8 @@
 // redesign, Phase 1): item photo, name, rental dates, StatusChip, amount
 // paid and balance, the payment deadline when pending, and ONE context
 // button that fits the tab (e.g. "View payment details" on To Pay).
+// Return penalties (0019): "Penalty due ₱X" in red while a return penalty
+// is unpaid (returned bookings, i.e. the Completed tab).
 //
 // OWNER: Member 2.
 
@@ -48,23 +50,42 @@ class BookingCard extends StatelessWidget {
         ? null
         : myBooking.items.first.photoUrls.first;
 
+    // Figma My Bookings: full-width white cards separated by the grey page.
     return Card(
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      margin: const EdgeInsets.only(top: 8),
       elevation: 0,
+      color: Colors.white,
+      shape: const RoundedRectangleBorder(),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Ref ${b.referenceNo}',
-                      style: theme.textTheme.bodySmall,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'REFERENCE',
+                          style: TextStyle(
+                            color: Color(0xFF6F696B),
+                            fontSize: 10,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        Text(
+                          b.referenceNo,
+                          style: const TextStyle(
+                            color: Color(0xFF191718),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   BookingStatusBadge(status: b.displayStatus()),
@@ -77,7 +98,7 @@ class BookingCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: SizedBox.square(
-                      dimension: 72,
+                      dimension: 80,
                       child: photo == null
                           ? ColoredBox(
                               color: theme.colorScheme.surfaceContainerHighest,
@@ -98,7 +119,11 @@ class BookingCard extends StatelessWidget {
                       children: [
                         Text(
                           myBooking.itemNames,
-                          style: theme.textTheme.titleSmall,
+                          style: const TextStyle(
+                            color: Color(0xFF191718),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -113,6 +138,30 @@ class BookingCard extends StatelessWidget {
                           'Paid ${formatPeso(b.amountPaid)} · '
                           'Balance ${formatPeso(b.balance)}',
                         ),
+                        // 0019: an unpaid return penalty (Completed tab),
+                        // in red with an icon.
+                        if (b.hasPenaltyDue) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                size: 16,
+                                color: AppColors.deepRed,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Penalty due ${formatPeso(b.penaltyDue)}',
+                                  style: const TextStyle(
+                                    color: AppColors.deepRed,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (payByText(b) != null) ...[
                           const SizedBox(height: 4),
                           Text(

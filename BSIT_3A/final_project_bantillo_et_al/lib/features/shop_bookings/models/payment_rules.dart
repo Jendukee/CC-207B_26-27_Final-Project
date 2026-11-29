@@ -6,6 +6,10 @@
 // so staff see the problem inline; the database checks them again so the
 // rules hold even if the app has a bug.
 //
+// Return penalties (0019): a 'penalty' payment is only for returned
+// bookings that still owe a penalty, and may not be more than the penalty
+// due (validatePenaltyAmount). It never changes the rental balance.
+//
 // All money math is done in centavos (int) to avoid floating point errors
 // such as 0.1 + 0.2 != 0.3.
 //
@@ -67,17 +71,55 @@ abstract final class PaymentRules {
       ? const [PaymentKind.balance]
       : const [PaymentKind.full, PaymentKind.down];
 
-  /// The amount the form pre-fills for [kind].
+  /// The amount the form pre-fills for [kind]. [penaltyDue] is the
+  /// remaining return penalty (0019), pre-filled for a penalty payment.
   static double suggestedAmount(
     PaymentKind kind, {
     required double total,
     required double paid,
+    double penaltyDue = 0,
   }) {
     return switch (kind) {
       PaymentKind.full => total,
       PaymentKind.down => downPaymentFor(total),
       PaymentKind.balance => balance(total: total, paid: paid),
+      PaymentKind.penalty => penaltyDue,
     };
+  }
+
+  /// Return penalties (0019): validates a penalty payment. Same rules as
+  /// record_payment: more than 0, at most 2 decimals, and not more than
+  /// the penalty still due ([penaltyDue]).
+  static String? validatePenaltyAmount(
+    String? text, {
+    required double penaltyDue,
+  }) {
+    final raw = (text ?? '').trim();
+    if (raw.isEmpty) return 'Enter the amount paid.';
+
+    final amount = parseAmount(raw);
+    if (amount == null) return 'Enter a number, for example 500.';
+    if (amount <= 0) return 'Enter an amount greater than 0.';
+    if ((amount * 100 - toCents(amount)).abs() > 0.000001) {
+      return 'Use at most 2 decimal places.';
+    }
+
+    final dueCents = toCents(penaltyDue);
+    if (dueCents <= 0) return 'This booking has no penalty due.';
+    if (toCents(amount) > dueCents) {
+      return 'Amount cannot be more than the penalty due of '
+          '${Formatters.peso(fromCents(dueCents))}.';
+    }
+    return null;
+  }
+
+  /// The penalty left after paying [amount] now (never negative).
+  static double penaltyAfter({
+    required double penaltyDue,
+    required double amount,
+  }) {
+    final cents = toCents(penaltyDue) - toCents(amount > 0 ? amount : 0);
+    return fromCents(cents < 0 ? 0 : cents);
   }
 
   /// Parses the amount field. Commas and a leading peso sign are allowed
@@ -95,7 +137,13 @@ abstract final class PaymentRules {
     required PaymentKind kind,
     required double total,
     required double paid,
+    double penaltyDue = 0,
   }) {
+    // 0019: a penalty payment is checked against the penalty due, not
+    // the rental balance.
+    if (kind == PaymentKind.penalty) {
+      return validatePenaltyAmount(text, penaltyDue: penaltyDue);
+    }
     final raw = (text ?? '').trim();
     if (raw.isEmpty) return 'Enter the amount paid.';
 
@@ -135,6 +183,8 @@ abstract final class PaymentRules {
         }
       case PaymentKind.balance:
         if (paid <= 0) return 'Record a full or down payment first.';
+      case PaymentKind.penalty:
+        break; // handled at the top (validatePenaltyAmount)
     }
     return null;
   }

@@ -76,6 +76,8 @@ class DashboardGlanceCard extends StatelessWidget {
     DashboardSection.returnsToday => 'Everything is right where it should be.',
     DashboardSection.expiringSoon => 'You have a little more breathing room.',
     DashboardSection.newRequests => 'No new requests since yesterday.',
+    // 0019
+    DashboardSection.unpaidPenalties => 'Every return penalty is paid.',
   };
 
   /// Icon square tint and icon color per section.
@@ -87,6 +89,11 @@ class DashboardGlanceCard extends StatelessWidget {
     DashboardSection.returnsToday => (AppColors.tintMint, AppColors.success),
     DashboardSection.expiringSoon => (AppColors.tintMauve, AppColors.maroon),
     DashboardSection.newRequests => (AppColors.tintPink, AppColors.maroon),
+    // 0019: same tint as overdue (money / time owed).
+    DashboardSection.unpaidPenalties => (
+      AppColors.tintPeach,
+      AppColors.deepRed,
+    ),
   };
 
   @override
@@ -268,7 +275,10 @@ class DashboardGlanceCard extends StatelessWidget {
                       'Ref ${b.referenceNo} · '
                       '${DashboardDates.detailFor(section, b, now)}',
                       style: TextStyle(
-                        color: section == DashboardSection.overdueReturns
+                        // 0019: penalty due is red too.
+                        color:
+                            section == DashboardSection.overdueReturns ||
+                                section == DashboardSection.unpaidPenalties
                             ? AppColors.deepRed
                             : AppColors.textMuted,
                         fontSize: 13,

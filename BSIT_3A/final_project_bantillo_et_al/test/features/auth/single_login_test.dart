@@ -96,8 +96,9 @@ void main() {
 
   testWidgets('one Login for everyone: title and subtitle', (tester) async {
     await _pump(tester);
-    // App bar title and the button.
-    expect(find.text('Sign in'), findsNWidgets(2));
+    // Figma heading and the button.
+    expect(find.text('Log in or Sign up'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Customers and shop staff sign in here.'), findsOneWidget);
     expect(find.text('Staff sign in'), findsNothing);
     expect(find.text(LoginScreen.roleErrorMessage), findsNothing);

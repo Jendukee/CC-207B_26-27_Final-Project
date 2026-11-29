@@ -4,7 +4,7 @@
 // * Each day cell shows its date and a pill with how many bookings fall on
 //   it (pick-up to return). Days where two blocking bookings hold the same
 //   item are marked red (conflict).
-// * Color legend, plus a filter: all / item types, and one item.
+// * Color legend, plus a filter: All / Gowns / Dress / Suit.
 // * Tapping a day lists its bookings below the calendar (phones) or in a
 //   side panel (wide screens, >= 900 px). Tapping a booking opens
 //   /shop/bookings/:bookingId by path (no shop_bookings import).
@@ -13,8 +13,7 @@
 //
 // Calendar design (look only; data, rules and handlers unchanged):
 // * Filters sit on the page as white rounded controls: Month / Week
-//   (chosen = solid maroon), the categories (chosen = light pink) and a
-//   bordered "All items" dropdown.
+//   (chosen = solid maroon) and the categories (chosen = light pink).
 // * The calendar is one white card: a header with the month name and
 //   previous / next buttons, a shaded weekday row, tall bordered day cells
 //   (number in a circle, booking-count pill), the selected day tinted with
@@ -96,7 +95,6 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
 
   // Loaded data.
   List<CalendarBooking> _bookings = const [];
-  List<CalendarItem> _items = const [];
   DateTime? _loadedMonth;
   bool _loading = true;
   String? _error;
@@ -114,7 +112,6 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
   void initState() {
     super.initState();
     _loadMonth(_focusedDay);
-    _loadItems();
   }
 
   // ---------------------------------------------------------------------------
@@ -151,17 +148,6 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
     }
   }
 
-  /// Loads the item list for the filter. If it fails the filter just
-  /// offers "All items"; the calendar still works.
-  Future<void> _loadItems() async {
-    try {
-      final items = await _service.listItems();
-      if (mounted) setState(() => _items = items);
-    } on CalendarException {
-      // Ignored on purpose (see above).
-    }
-  }
-
   /// Rebuilds the per-day map and conflicts from the bookings and filter.
   /// Call inside setState.
   void _recompute() {
@@ -188,30 +174,12 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
   // Filter
   // ---------------------------------------------------------------------------
 
-  /// All / one item type. Clears the item if it is not of that type.
+  /// All or one type group (Gowns, Dress, Suit).
   void _setType(ItemType? type) {
     setState(() {
-      final item = _itemById(_filter.itemId);
-      final keepItem = item != null && (type == null || item.type == type);
-      _filter = CalendarFilter(type: type, itemId: keepItem ? item.id : null);
+      _filter = CalendarFilter(type: type);
       _recompute();
     });
-  }
-
-  /// One item, or null for any item.
-  void _setItem(String? itemId) {
-    setState(() {
-      _filter = CalendarFilter(type: _filter.type, itemId: itemId);
-      _recompute();
-    });
-  }
-
-  CalendarItem? _itemById(String? id) {
-    if (id == null) return null;
-    for (final item in _items) {
-      if (item.id == id) return item;
-    }
-    return null;
   }
 
   // ---------------------------------------------------------------------------
@@ -299,13 +267,8 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
   // Filters (unchanged values and handlers)
   // ---------------------------------------------------------------------------
 
-  /// Month / week toggle, category and item filter.
+  /// Month / week toggle and the category filter.
   Widget _filterBar() {
-    final itemsForType = _items
-        .where((i) => _filter.type == null || i.type == _filter.type)
-        .toList();
-    final selectedItem = _itemById(_filter.itemId);
-
     return Wrap(
       spacing: 12,
       runSpacing: 12,
@@ -320,67 +283,22 @@ class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
           selected: _format,
           onSelected: (format) => setState(() => _format = format),
         ),
-        // Category filter: All plus every item type, chosen = light pink.
+        // Category filter: All, Gowns, Dress, Suit (the Browse tabs),
+        // chosen = light pink.
         // Scrolls sideways on narrow phones.
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: CalendarSegmentGroup<ItemType?>(
             style: SegmentStyle.tint,
             options: [
-              for (final type in <ItemType?>[null, ...ItemType.values])
-                (type, type?.label ?? 'All'),
+              for (final type in <ItemType?>[null, ...ItemType.tabs])
+                (type, type?.tabLabel ?? 'All'),
             ],
             selected: _filter.type,
             onSelected: _setType,
           ),
         ),
-        // One item: a white bordered dropdown.
-        _itemPicker(itemsForType, selectedItem),
       ],
-    );
-  }
-
-  /// The item dropdown in a white bordered box. Announced as "Item" so
-  /// screen readers know what it filters.
-  Widget _itemPicker(
-    List<CalendarItem> itemsForType,
-    CalendarItem? selectedItem,
-  ) {
-    return Semantics(
-      label: 'Item',
-      child: Container(
-        width: 240,
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.only(left: 16, right: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.outlineSoft, width: 0.8),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String?>(
-            value: selectedItem?.id,
-            isExpanded: true,
-            icon: const Icon(
-              Icons.keyboard_arrow_down,
-              color: AppColors.textOnSoft,
-            ),
-            style: const TextStyle(color: AppColors.textOnSoft, fontSize: 14),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('All items'),
-              ),
-              for (final item in itemsForType)
-                DropdownMenuItem<String?>(
-                  value: item.id,
-                  child: Text(item.label, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: _setItem,
-          ),
-        ),
-      ),
     );
   }
 

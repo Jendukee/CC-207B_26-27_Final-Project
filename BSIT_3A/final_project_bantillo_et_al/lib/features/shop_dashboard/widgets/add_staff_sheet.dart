@@ -27,6 +27,7 @@ import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/widgets/phone_form_field.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/staff_member.dart';
 import 'package:orange150_rental/features/shop_dashboard/widgets/staff_password_field.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
 
 /// What the owner typed for a new staff login.
 typedef NewStaff = ({
@@ -46,7 +47,10 @@ Future<NewStaff?> showAddStaffSheet(
     context: context,
     isScrollControlled: true, // moves up with the keyboard
     showDragHandle: true,
-    builder: (_) => AddStaffSheet(onSubmit: onSubmit),
+    builder: (sheetContext) => Theme(
+      data: staffFormTheme(Theme.of(sheetContext)),
+      child: AddStaffSheet(onSubmit: onSubmit),
+    ),
   );
 }
 

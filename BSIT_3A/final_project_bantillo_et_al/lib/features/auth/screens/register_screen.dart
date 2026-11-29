@@ -5,8 +5,8 @@
 // (Data Privacy Act of 2012 / RA 10173). The consent time is saved to
 // profiles.privacy_consent_at by the handle_new_user() trigger.
 //
-// Customer redesign 2 (Phase 1): BrandAppBar with a back arrow
-// (BackOrHomeButton) and "Continue browsing as guest" (H3, H4).
+// Figma design: AuthSheet (red band, white rounded sheet) with a back
+// arrow (BackOrHomeButton), a close X and "Continue browsing as guest" (H3).
 //
 // OWNER: team lead.
 
@@ -16,11 +16,12 @@ import 'package:go_router/go_router.dart';
 import 'package:orange150_rental/core/router/auth_guard.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
 import 'package:orange150_rental/core/widgets/back_or_home_button.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/phone_form_field.dart';
 import 'package:orange150_rental/features/auth/services/auth_service.dart';
+import 'package:orange150_rental/features/auth/widgets/auth_sheet.dart';
 
 /// Customer registration form.
 class RegisterScreen extends StatefulWidget {
@@ -143,157 +144,153 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Customer redesign 2: shared header (H4) with a back arrow that goes
-      // to the previous screen, or to Browse when opened directly (H3).
-      appBar: const BrandAppBar(
-        title: 'Create account',
-        leading: BackOrHomeButton(),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Form(
-              key: _formKey,
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AuthSheet(
+      // Back arrow and close X both go to the previous screen, or to
+      // Browse when opened directly (H3).
+      leading: const BackOrHomeButton(),
+      onClose: () => goBackOr(context, RoutePaths.browse),
+      child: Form(
+        key: _formKey,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                "Let's Create your account",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: CustomerColors.brand,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextFormField(
+                // UI audit #26: errors show once the user has touched the field.
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Full name *',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                textInputAction: TextInputAction.next,
+                validator: (v) =>
+                    Validators.required(v, fieldName: 'Full name'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                // UI audit #26: errors show once the user has touched the field.
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email *',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                validator: Validators.email,
+              ),
+              const SizedBox(height: 16),
+              // UI audit #2: the shared phone field (digits only,
+              // 11 max, 09XXXXXXXXX) instead of a free text field.
+              PhoneFormField(controller: _phoneController, enabled: !_busy),
+              const SizedBox(height: 16),
+              TextFormField(
+                // UI audit #26: errors show once the user has touched the field.
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                controller: _passwordController,
+                decoration: InputDecoration(
+                  labelText: 'Password *',
+                  helperText: 'At least 8 characters',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword
+                        ? 'Show password'
+                        : 'Hide password',
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                obscureText: _obscurePassword,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.next,
+                validator: Validators.password,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                // UI audit #26: errors show once the user has touched the field.
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                controller: _confirmController,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm password *',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                // The last field submits the form (UI audit #26).
+                onFieldSubmitted: (_) => _submit(),
+                validator: (v) => v != _passwordController.text
+                    ? 'Passwords do not match.'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              _ConsentField(
+                value: _consent,
+                onChanged: (v) => setState(() => _consent = v),
+                onReadNotice: _showPrivacyNotice,
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 16),
+                Row(
                   children: [
-                    TextFormField(
-                      // UI audit #26: errors show once the user has touched the field.
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name *',
-                        prefixIcon: Icon(Icons.person_outline),
+                    const Icon(Icons.error_outline, color: AppColors.deepRed),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(color: AppColors.deepRed),
                       ),
-                      textCapitalization: TextCapitalization.words,
-                      autofillHints: const [AutofillHints.name],
-                      textInputAction: TextInputAction.next,
-                      validator: (v) =>
-                          Validators.required(v, fieldName: 'Full name'),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      // UI audit #26: errors show once the user has touched the field.
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      controller: _emailController,
-                      decoration: const InputDecoration(
-                        labelText: 'Email *',
-                        prefixIcon: Icon(Icons.email_outlined),
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      textInputAction: TextInputAction.next,
-                      validator: Validators.email,
-                    ),
-                    const SizedBox(height: 16),
-                    // UI audit #2: the shared phone field (digits only,
-                    // 11 max, 09XXXXXXXXX) instead of a free text field.
-                    PhoneFormField(
-                      controller: _phoneController,
-                      enabled: !_busy,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      // UI audit #26: errors show once the user has touched the field.
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      controller: _passwordController,
-                      decoration: InputDecoration(
-                        labelText: 'Password *',
-                        helperText: 'At least 8 characters',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? 'Show password'
-                              : 'Hide password',
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
-                          ),
-                        ),
-                      ),
-                      obscureText: _obscurePassword,
-                      autofillHints: const [AutofillHints.newPassword],
-                      textInputAction: TextInputAction.next,
-                      validator: Validators.password,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      // UI audit #26: errors show once the user has touched the field.
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      controller: _confirmController,
-                      decoration: const InputDecoration(
-                        labelText: 'Confirm password *',
-                        prefixIcon: Icon(Icons.lock_outline),
-                      ),
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      // The last field submits the form (UI audit #26).
-                      onFieldSubmitted: (_) => _submit(),
-                      validator: (v) => v != _passwordController.text
-                          ? 'Passwords do not match.'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    _ConsentField(
-                      value: _consent,
-                      onChanged: (v) => setState(() => _consent = v),
-                      onReadNotice: _showPrivacyNotice,
-                    ),
-                    if (_errorMessage != null) ...[
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            color: AppColors.deepRed,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _errorMessage!,
-                              style: const TextStyle(color: AppColors.deepRed),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _busy ? null : _submit,
-                      child: _busy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Create account'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => context.goNamed(
-                        RouteNames.login,
-                        queryParameters: {
-                          if (widget.from != null) 'from': widget.from!,
-                        },
-                      ),
-                      child: const Text('Already have an account? Sign in'),
-                    ),
-                    // Customer redesign 2: leave without an account (H3).
-                    TextButton(
-                      onPressed: () => context.go(RoutePaths.browse),
-                      child: const Text('Continue browsing as guest'),
                     ),
                   ],
                 ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                style: authButtonStyle,
+                onPressed: _busy ? null : _submit,
+                child: _busy
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Create account'),
               ),
-            ),
+              const SizedBox(height: 12),
+              TextButton(
+                style: authLinkStyle,
+                onPressed: () => context.goNamed(
+                  RouteNames.login,
+                  queryParameters: {
+                    if (widget.from != null) 'from': widget.from!,
+                  },
+                ),
+                child: const Text('Already have an account? Sign in'),
+              ),
+              // Customer redesign 2: leave without an account (H3).
+              TextButton(
+                style: authLinkStyle,
+                onPressed: () => context.go(RoutePaths.browse),
+                child: const Text('Continue browsing as guest'),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,6 +1,9 @@
 // Routes owned by the catalog feature (Browse tab of the customer shell).
 // Combined into the customer StatefulShellRoute by core/router/app_router.dart.
 //
+// Figma search flow: /browse/search (search screen) and
+// /browse/search/results?q= (results).
+//
 // Customer redesign 2 (Phase 1):
 //   * /browse/favorites: the Favorites screen.
 //   * A redirect on /browse (it also runs for every page under it) saves
@@ -19,7 +22,19 @@ import 'package:orange150_rental/features/catalog/models/favorite_links.dart';
 import 'package:orange150_rental/features/catalog/screens/browse_screen.dart';
 import 'package:orange150_rental/features/catalog/screens/favorites_screen.dart';
 import 'package:orange150_rental/features/catalog/screens/item_details_screen.dart';
+import 'package:orange150_rental/features/catalog/screens/search_results_screen.dart';
+import 'package:orange150_rental/features/catalog/screens/search_screen.dart';
 import 'package:orange150_rental/features/catalog/services/favorites_controller.dart';
+
+/// Paths of the Figma search flow (catalog only, so not in RoutePaths).
+abstract final class CatalogPaths {
+  /// The search screen.
+  static const String search = '${RoutePaths.browse}/search';
+
+  /// Results for [query].
+  static String results(String query) =>
+      '$search/results?q=${Uri.encodeQueryComponent(query)}';
+}
 
 /// Saves a favorite that was waiting for sign-in, with a snackbar.
 void _savePending(String itemId) {
@@ -54,6 +69,19 @@ final List<RouteBase> catalogRoutes = [
         name: RouteNames.itemDetails,
         builder: (context, state) =>
             ItemDetailsScreen(itemId: state.pathParameters['itemId']!),
+      ),
+      // Figma search flow: search screen, then its results.
+      GoRoute(
+        path: 'search',
+        builder: (context, state) => const SearchScreen(),
+        routes: [
+          GoRoute(
+            path: 'results',
+            builder: (context, state) => SearchResultsScreen(
+              query: state.uri.queryParameters['q'] ?? '',
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: RoutePaths.favorites,

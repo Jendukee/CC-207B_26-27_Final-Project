@@ -10,20 +10,46 @@ import 'package:orange150_rental/shared/models/item.dart';
 
 void main() {
   group('BrowseCategory', () {
-    test('tapping a type category turns it on, tapping again turns it off', () {
-      final on = BrowseCategory.longGowns.toggleIn(const ItemFilter());
-      expect(on.type, ItemType.longGown);
-      final off = BrowseCategory.longGowns.toggleIn(on);
-      expect(off.type, isNull);
+    test('each tab filters on its own criterion only', () {
+      expect(BrowseCategory.gowns.filter.types, {
+        ItemType.gown,
+        ItemType.longGown,
+      });
+      expect(BrowseCategory.dress.filter.types, {ItemType.dress});
+      expect(BrowseCategory.suit.filter.types, {
+        ItemType.suit,
+        ItemType.bearer,
+      });
+      expect(BrowseCategory.kids.filter.ageGroup, AgeGroup.kids);
+      expect(BrowseCategory.kids.filter.types, isNull);
+    });
+  });
+
+  group('ItemFilter.matches', () {
+    const bearer = Item(
+      id: 'b',
+      name: 'Ring Bearer Set',
+      type: ItemType.bearer,
+      ageGroup: AgeGroup.kids,
+      size: '6',
+      price: 900,
+    );
+    test('Suit tab includes bearer outfits', () {
+      expect(BrowseCategory.suit.filter.matches(bearer), isTrue);
+      expect(BrowseCategory.dress.filter.matches(bearer), isFalse);
+    });
+    test('a type filter covers its group (Suit = suit + bearer)', () {
+      expect(const ItemFilter(type: ItemType.suit).matches(bearer), isTrue);
+      expect(const ItemFilter(type: ItemType.gown).matches(bearer), isFalse);
+      expect(ItemType.longGown.tab, ItemType.gown);
+      expect(ItemType.tabs.map((t) => t.tabLabel), ['Gowns', 'Dress', 'Suit']);
     });
 
-    test('type and age categories combine', () {
-      var filter = BrowseCategory.suits.toggleIn(const ItemFilter());
-      filter = BrowseCategory.kids.toggleIn(filter);
-      expect(filter.type, ItemType.suit);
-      expect(filter.ageGroup, AgeGroup.kids);
-      expect(BrowseCategory.suits.isSelectedIn(filter), isTrue);
-      expect(BrowseCategory.adult.isSelectedIn(filter), isFalse);
+    test('query, size and price', () {
+      expect(const ItemFilter(query: 'bearer').matches(bearer), isTrue);
+      expect(const ItemFilter(query: 'gown').matches(bearer), isFalse);
+      expect(const ItemFilter(size: '6').matches(bearer), isTrue);
+      expect(const ItemFilter(maxPrice: 800).matches(bearer), isFalse);
     });
   });
 

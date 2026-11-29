@@ -9,6 +9,7 @@
 //   expiring soon    status pending, expires_at within the next 24 hours
 //   new requests     status pending, created since the start of yesterday
 //                    (requests already past expires_at are left out)
+//   unpaid penalties status returned, penalty_due > 0 (0019)
 //
 // "Today" is the device's local date.
 //
@@ -94,6 +95,13 @@ class ShopDashboardService {
                 DashboardDates.startOfYesterday(time).toUtc().toIso8601String(),
               )
               .order('created_at', ascending: false) // newest first
+              .limit(sectionLimit);
+        case DashboardSection.unpaidPenalties:
+          // 0019: penalty_due is the generated penalty_total - penalty_paid.
+          rows = await base
+              .eq('status', 'returned')
+              .gt('penalty_due', 0)
+              .order('return_date') // oldest debt first
               .limit(sectionLimit);
       }
 

@@ -37,6 +37,12 @@ abstract final class BookingRules {
     return status == BookingStatus.reserved && booking.balance > 0;
   }
 
+  /// Return penalties (0019): "Record penalty payment" for returned
+  /// bookings that still owe part of their penalty (record_payment checks
+  /// the same rule).
+  static bool canRecordPenaltyPayment(Booking booking) =>
+      booking.status == BookingStatus.returned && booking.hasPenaltyDue;
+
   /// "Mark picked up" (opens the release checklist) for reserved bookings.
   static bool canMarkPickedUp(Booking booking) =>
       booking.status == BookingStatus.reserved;

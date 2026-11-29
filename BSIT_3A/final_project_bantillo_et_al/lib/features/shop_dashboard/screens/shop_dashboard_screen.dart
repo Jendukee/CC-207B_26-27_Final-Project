@@ -34,6 +34,10 @@
 //   all booking requests →"). Side by side from 840 px, stacked on phones.
 //   Same Futures, links, Retry and refresh as before (H1, H4, H6, H7).
 //
+// Return penalties (0019): an "Unpaid penalties" summary tile and glance
+// card (returned bookings with penalty_total > penalty_paid); both open the
+// bookings list with the "Penalty due" filter (/shop/bookings?penalty=due).
+//
 // OWNER: Member 3.
 
 import 'package:flutter/material.dart';
@@ -72,6 +76,8 @@ class ShopDashboardScreen extends StatefulWidget {
     DashboardSection.overdueReturns,
     DashboardSection.returnsToday,
     DashboardSection.expiringSoon,
+    // 0019: returned bookings that still owe a penalty.
+    DashboardSection.unpaidPenalties,
   ];
 
   @override
@@ -133,7 +139,7 @@ class _ShopDashboardScreenState extends State<ShopDashboardScreen> {
         title: 'Dashboard',
         backgroundColor: AppColors.maroonDeep,
         showLogo: false,
-        titleSpacing: 40, 
+        titleSpacing: 40,
         actions: [
           IconButton(
             tooltip: 'Refresh',
