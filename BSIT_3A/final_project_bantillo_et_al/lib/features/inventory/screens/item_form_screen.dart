@@ -9,10 +9,11 @@
 // (#26), FilledButton (#27), shared Loading/Error views (#28), inclusions
 // as chips and a discard-changes warning (#40).
 //
-// Shop-side redesign (Phase 2): the fields in white section cards on a grey
-// page, and a sticky bar with the price on the left and Save on the right.
-// The separate Cancel button was dropped: Back does the same and still
-// asks before discarding changes (H3, H8).
+// Figma "ItemEditorModal": one white card with the fields under labels,
+// two columns on wide screens (item type dropdown + age group toggle,
+// size dropdown + price), condition, description, inclusions and up to 6
+// photos (JPG / PNG / WebP, 750 KB each, first = cover); a footer with
+// Cancel and Save item. Back / Cancel still ask before discarding (H3).
 //
 // OWNER: Member 1.
 
@@ -22,13 +23,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
-import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
-import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
+import 'package:orange150_rental/features/inventory/models/item_form_rules.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 import 'package:orange150_rental/features/inventory/services/inventory_service.dart';
 
@@ -65,6 +65,15 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   bool _dirty = false;
 
   ItemType _type = ItemType.gown;
+
+  /// The chosen listed size, or null (none yet, or a custom size).
+  String? _size;
+
+  /// True when "Other…" is chosen: the size is typed in _sizeController.
+  bool _customSize = false;
+
+  /// Dropdown value of the "Other…" choice.
+  static const String _otherSize = '__other__';
   AgeGroup _ageGroup = AgeGroup.adult;
   ItemCondition _condition = ItemCondition.available;
 
@@ -124,7 +133,13 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
       setState(() {
         _nameController.text = item.name;
-        _sizeController.text = item.size;
+        // A size that is not in the list is shown as "Other…".
+        if (ItemFormRules.isListedSize(item.size, item.ageGroup)) {
+          _size = item.size.trim();
+        } else if (item.size.trim().isNotEmpty) {
+          _customSize = true;
+          _sizeController.text = item.size;
+        }
         _priceController.text = item.price.toString();
         _descriptionController.text = item.description;
         _inclusions
@@ -152,21 +167,55 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  /// Adds photos from the gallery: at most [ItemFormRules.maxPhotos] in
+  /// total, JPG / PNG / WebP up to 750 KB each. Skipped files are named in
+  /// a snackbar.
   Future<void> _pickPhotos() async {
+    final room =
+        ItemFormRules.maxPhotos - _existingPhotoUrls.length - _newPhotos.length;
+    final messenger = ScaffoldMessenger.of(context);
+    if (room <= 0) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('An item can have up to 6 photos.')),
+      );
+      return;
+    }
     try {
-      final photos = await _picker.pickMultiImage();
-
+      // Resized and compressed on the device so photos stay small.
+      final photos = await _picker.pickMultiImage(
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
       if (!mounted || photos.isEmpty) return;
 
+      final accepted = <XFile>[];
+      final problems = <String>[];
+      for (final photo in photos) {
+        final problem = ItemFormRules.photoProblem(
+          photo.name,
+          await photo.length(),
+        );
+        if (problem != null) {
+          problems.add(problem);
+        } else if (accepted.length < room) {
+          accepted.add(photo);
+        } else {
+          problems.add('Only 6 photos are allowed; ${photo.name} was skipped.');
+        }
+      }
+      if (!mounted) return;
       setState(() {
-        _newPhotos.addAll(photos);
-        _dirty = true;
+        _newPhotos.addAll(accepted);
+        if (accepted.isNotEmpty) _dirty = true;
       });
+      if (problems.isNotEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(problems.join('\n'))));
+      }
     } catch (e) {
       if (!mounted) return;
 
       // UI audit #12: no raw exception text.
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(
             friendlyErrorMessage(
@@ -291,7 +340,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         name: _nameController.text.trim(),
         type: _type,
         ageGroup: _ageGroup,
-        size: _sizeController.text.trim(),
+        size: _customSize ? _sizeController.text.trim() : (_size ?? ''),
         price: double.parse(_priceController.text.trim()),
         description: _descriptionController.text.trim(),
         inclusions: _parseInclusions(),
@@ -378,385 +427,501 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  /// "Item photos": count, rules, thumbnails (first = cover) and the
+  /// dashed "Add photos" tile.
   Widget _buildPhotoSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Item Photos',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _isSaving ? null : _pickPhotos,
-          icon: const Icon(Icons.add_photo_alternate),
-          label: const Text('Select Photos'),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
+    final count = _existingPhotoUrls.length + _newPhotos.length;
+    Widget thumb({
+      required Widget image,
+      required VoidCallback onRemove,
+      required bool cover,
+    }) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            ..._existingPhotoUrls.asMap().entries.map((entry) {
-              final index = entry.key;
-              final url = entry.value;
-
-              return SizedBox(
-                width: 120,
-                height: 120,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const Icon(Icons.broken_image, size: 48),
-                      ),
-                    ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: IconButton(
-                        onPressed: () => _removeExistingPhoto(index),
-                        icon: const Icon(Icons.cancel, color: Colors.red),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            ..._newPhotos.asMap().entries.map((entry) {
-              final index = entry.key;
-              final photo = entry.value;
-
-              return SizedBox(
-                width: 120,
-                height: 120,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: FutureBuilder<Uint8List>(
-                        future: photo.readAsBytes(),
-                        builder: (context, snapshot) {
-                          if (snapshot.hasData) {
-                            return Image.memory(
-                              snapshot.data!,
-                              fit: BoxFit.cover,
-                            );
-                          }
-
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        },
-                      ),
-                    ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: IconButton(
-                        onPressed: () => _removeNewPhoto(index),
-                        icon: const Icon(Icons.cancel, color: Colors.red),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// A label above a SegmentedButton with one segment per value.
-  Widget _segmentedField<T>({
-    required String label,
-    required List<T> values,
-    required String Function(T value) labelOf,
-    required T selected,
-    required ValueChanged<T> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        SegmentedButton<T>(
-          showSelectedIcon: false,
-          segments: [
-            for (final value in values)
-              ButtonSegment<T>(value: value, label: Text(labelOf(value))),
-          ],
-          selected: {selected},
-          onSelectionChanged: _isSaving
-              ? null
-              : (selection) => onChanged(selection.first),
-        ),
-      ],
-    );
-  }
-
-  /// Shop-side redesign (Phase 2): the same fields and validators as
-  /// before, grouped into white section cards on a light grey page
-  /// ("Item details", "Price and condition", "Description and inclusions",
-  /// "Photos"), like the customer checkout (H4, H8). Save is in the sticky
-  /// bottom bar (see _bottomBar); Back still asks before discarding.
-  Widget _buildForm() {
-    const gap = EdgeInsets.only(bottom: 12);
-    return Form(
-      key: _formKey,
-      // Any typed change marks the form as changed (discard warning) and
-      // rebuilds, so the bottom bar's price follows the field (Phase 2).
-      onChanged: () => setState(() => _dirty = true),
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          SectionCard(
-            title: 'Item details',
-            icon: Icons.checkroom_outlined,
-            margin: gap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  // UI audit #26: errors show once the field was touched.
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    labelText: 'Item Name *',
-                    hintText: 'e.g. Ivory Ball Gown',
-                    border: OutlineInputBorder(),
+            image,
+            if (cover)
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Item name is required.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                // UI audit #21: exactly one of two options -> SegmentedButton,
-                // so both choices are always visible (was a dropdown).
-                _segmentedField<ItemType>(
-                  label: 'Item Type *',
-                  values: ItemType.values,
-                  labelOf: (type) => type.label,
-                  selected: _type,
-                  onChanged: (type) => setState(() => _type = type),
-                ),
-                const SizedBox(height: 16),
-                _segmentedField<AgeGroup>(
-                  label: 'Age Group *',
-                  values: AgeGroup.values,
-                  labelOf: (group) => group.label,
-                  selected: _ageGroup,
-                  onChanged: (group) => setState(() => _ageGroup = group),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _sizeController,
-                  // UI audit #26: errors show once the field was touched.
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    labelText: 'Size *',
-                    hintText: 'e.g. S, M, L, 8-10',
-                    border: OutlineInputBorder(),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Size is required.';
-                    }
-                    return null;
-                  },
+                  child: const Text('Cover', style: TextStyle(fontSize: 11)),
                 ),
-              ],
-            ),
-          ),
-          SectionCard(
-            title: 'Price and condition',
-            icon: Icons.sell_outlined,
-            margin: gap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _priceController,
-                  // UI audit #26: errors show once the field was touched.
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  // UI audit #16: digits and one decimal point (max 2 decimals).
-                  inputFormatters: Validators.moneyFormatters,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Rental Price (PHP) *',
-                    prefixText: '₱ ',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Rental price is required.';
-                    }
-
-                    final price = double.tryParse(value.trim());
-
-                    if (price == null || price <= 0) {
-                      return 'Enter a valid price greater than zero.';
-                    }
-
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<ItemCondition>(
-                  initialValue: _condition,
-                  decoration: const InputDecoration(
-                    labelText: 'Physical Condition',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: ItemCondition.values.map((condition) {
-                    return DropdownMenuItem(
-                      value: condition,
-                      child: Text(condition.label),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        _condition = value;
-                      });
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-          SectionCard(
-            title: 'Description and inclusions',
-            icon: Icons.notes_outlined,
-            margin: gap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _descriptionController,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    hintText: 'Describe the item...',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // UI audit #40: inclusions as chips. Type one, press Add (or
-                // Enter); remove one with its x.
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _inclusionsController,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _addInclusion(),
-                        decoration: const InputDecoration(
-                          labelText: 'Add an inclusion',
-                          hintText: 'e.g. Veil',
-                          helperText:
-                              'Free accessories that come with the item.',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 56,
-                      child: OutlinedButton(
-                        onPressed: _isSaving ? null : _addInclusion,
-                        child: const Text('Add'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_inclusions.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final inclusion in _inclusions)
-                        InputChip(
-                          label: Text(inclusion),
-                          onDeleted: _isSaving
-                              ? null
-                              : () => setState(() {
-                                  _inclusions.remove(inclusion);
-                                  _dirty = true;
-                                }),
-                          deleteButtonTooltipMessage: 'Remove $inclusion',
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // The photo picker keeps its own "Item Photos" heading.
-          SectionCard(margin: gap, child: _buildPhotoSection()),
-          if (_errorMessage != null)
-            // A failed save keeps the form (UI audit #11).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.error_outline, color: AppColors.deepRed),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: AppColors.deepRed),
-                    ),
-                  ),
-                ],
+              ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton.filledTonal(
+                tooltip: 'Remove photo',
+                onPressed: _isSaving ? null : onRemove,
+                icon: const Icon(Icons.close, size: 18),
               ),
             ),
+          ],
+        ),
+      );
+    }
+
+    final tiles = <Widget>[
+      for (var i = 0; i < _existingPhotoUrls.length; i++)
+        thumb(
+          cover: i == 0,
+          onRemove: () {
+            _dirty = true;
+            _removeExistingPhoto(i);
+          },
+          image: Image.network(
+            _existingPhotoUrls[i],
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image, size: 40),
+          ),
+        ),
+      for (var i = 0; i < _newPhotos.length; i++)
+        thumb(
+          cover: _existingPhotoUrls.isEmpty && i == 0,
+          onRemove: () {
+            _dirty = true;
+            _removeNewPhoto(i);
+          },
+          image: FutureBuilder<Uint8List>(
+            future: _newPhotos[i].readAsBytes(),
+            builder: (context, snapshot) => snapshot.hasData
+                ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                : const Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      if (count < ItemFormRules.maxPhotos)
+        Semantics(
+          button: true,
+          label: 'Add photos',
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: _isSaving ? null : _pickPhotos,
+            borderRadius: BorderRadius.circular(12),
+            child: CustomPaint(
+              painter: _DashedBorderPainter(),
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, color: AppColors.maroon),
+                    SizedBox(height: 8),
+                    Text(
+                      'Add photos',
+                      style: TextStyle(color: AppColors.maroon, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StaffSectionHeading(
+          title: 'Item photos',
+          subtitle:
+              'JPG, PNG, or WebP · up to 750 KB each. The first photo is '
+              'the cover.',
+          trailing: Text(
+            '$count / ${ItemFormRules.maxPhotos} photos',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) => GridView.count(
+            crossAxisCount: constraints.maxWidth >= 480 ? 3 : 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: tiles,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Size: a dropdown of the sizes for the age group, or "Other…" with a
+  /// text field for any other size.
+  Widget _sizeField() {
+    final sizes = ItemFormRules.sizesFor(_ageGroup);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          // Rebuild when the list changes (age group switched).
+          key: ValueKey('size-${_ageGroup.name}-$_customSize'),
+          initialValue: _customSize ? _otherSize : _size,
+          hint: const Text('Choose a size'),
+          items: [
+            for (final s in sizes) DropdownMenuItem(value: s, child: Text(s)),
+            const DropdownMenuItem(value: _otherSize, child: Text('Other…')),
+          ],
+          validator: (value) => value == null ? 'Choose a size.' : null,
+          onChanged: _isSaving
+              ? null
+              : (value) => setState(() {
+                  _customSize = value == _otherSize;
+                  _size = _customSize ? null : value;
+                  _dirty = true;
+                }),
+        ),
+        if (_customSize) ...[
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _sizeController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(hintText: 'e.g. 40R or 16'),
+            validator: (value) =>
+                (value ?? '').trim().isEmpty ? 'Type the size.' : null,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Figma "ItemEditorModal" layout: a white card (720 px wide at most)
+  /// with the fields in two columns on wide screens, then Inclusions and
+  /// Item photos. Same validators as before.
+  Widget _buildForm() {
+    final name = StaffField(
+      label: 'Item name',
+      required: true,
+      child: TextFormField(
+        controller: _nameController,
+        // UI audit #26: errors show once the field was touched.
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        maxLength: ItemFormRules.maxNameLength,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          hintText: 'e.g. Ivory Ball Gown',
+          counterText: '',
+        ),
+        validator: (value) =>
+            (value ?? '').trim().isEmpty ? 'Item name is required.' : null,
+      ),
+    );
+    final type = StaffField(
+      label: 'Item type',
+      child: DropdownButtonFormField<ItemType>(
+        initialValue: _type,
+        items: [
+          for (final (t, label) in ItemFormRules.typeOptionsFor(_type))
+            DropdownMenuItem(value: t, child: Text(label)),
+        ],
+        onChanged: _isSaving
+            ? null
+            : (value) => setState(() {
+                if (value != null) _type = value;
+              }),
+      ),
+    );
+    final age = StaffField(
+      label: 'Age group',
+      child: StaffChoiceGroup<AgeGroup>(
+        values: AgeGroup.values,
+        labelOf: (g) => g.label,
+        selected: _ageGroup,
+        onChanged: _isSaving
+            ? null
+            : (g) => setState(() {
+                _ageGroup = g;
+                // A listed size of the other age group no longer fits.
+                if (_size != null && !ItemFormRules.isListedSize(_size!, g)) {
+                  _size = null;
+                }
+                _dirty = true;
+              }),
+      ),
+    );
+    final size = StaffField(label: 'Size', required: true, child: _sizeField());
+    final price = StaffField(
+      label: 'Rental price (₱)',
+      required: true,
+      child: TextFormField(
+        controller: _priceController,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        // UI audit #16: digits and one decimal point (max 2 decimals).
+        inputFormatters: Validators.moneyFormatters,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(prefixText: '₱ ', hintText: '0.00'),
+        validator: ItemFormRules.priceError,
+      ),
+    );
+    final condition = StaffField(
+      label: 'Condition',
+      child: DropdownButtonFormField<ItemCondition>(
+        initialValue: _condition,
+        items: [
+          for (final c in ItemCondition.values)
+            DropdownMenuItem(value: c, child: Text(c.label)),
+        ],
+        onChanged: _isSaving
+            ? null
+            : (value) => setState(() {
+                if (value != null) _condition = value;
+              }),
+      ),
+    );
+    final description = StaffField(
+      label: 'Description',
+      child: TextFormField(
+        controller: _descriptionController,
+        minLines: 3,
+        maxLines: 5,
+        maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'Color, fabric, fit, and what makes it special.',
+        ),
+      ),
+    );
+
+    return Form(
+      key: _formKey,
+      // Any typed change marks the form as changed (discard warning).
+      onChanged: () => setState(() => _dirty = true),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final twoColumns = constraints.maxWidth >= 520;
+                    Widget pair(Widget a, Widget b) => twoColumns
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: a),
+                              const SizedBox(width: 16),
+                              Expanded(child: b),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [a, const SizedBox(height: 16), b],
+                          );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _header(),
+                        const SizedBox(height: 20),
+                        name,
+                        const SizedBox(height: 16),
+                        pair(type, age),
+                        const SizedBox(height: 16),
+                        pair(size, price),
+                        const SizedBox(height: 16),
+                        condition,
+                        const SizedBox(height: 16),
+                        description,
+                        const SizedBox(height: 8),
+                        const Divider(color: AppColors.rowDivider),
+                        const SizedBox(height: 16),
+                        _inclusionsSection(),
+                        const SizedBox(height: 24),
+                        const Divider(color: AppColors.rowDivider),
+                        const SizedBox(height: 16),
+                        _buildPhotoSection(),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          // A failed save keeps the form (UI audit #11).
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: AppColors.deepRed,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: AppColors.deepRed,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Sticky bar (Phase 2): the rental price on the left and the main
-  /// action on the right, like Record payment and the checkout (H1, H4).
-  /// UI audit #27: the app's primary button style (FilledButton).
-  Widget _bottomBar() {
-    final theme = Theme.of(context);
-    final price = double.tryParse(_priceController.text.trim());
-    return StickyActionBar(
-      leading: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Rental price', style: theme.textTheme.bodySmall),
-          Text(
-            price == null ? '₱ –' : Formatters.peso(price),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.maroon,
-              fontWeight: FontWeight.bold,
+  /// "Add item" / "Edit item details" with a one-line explanation.
+  Widget _header() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _isEditing ? 'Edit item details' : 'Add item',
+          style: const TextStyle(color: AppColors.inkDark, fontSize: 24),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _isEditing
+              ? 'Update the details, inclusions, and photos for this item.'
+              : 'Add the details, inclusions, and photos for the new item.',
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        ),
+      ],
+    );
+  }
+
+  /// Inclusions: type one, press Add (or Enter); remove one with its x
+  /// (UI audit #40).
+  Widget _inclusionsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const StaffSectionHeading(
+          title: 'Inclusions',
+          subtitle: 'Add accessories included with the rental.',
+        ),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _inclusionsController,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                maxLength: 60,
+                onFieldSubmitted: (_) => _addInclusion(),
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Bow tie or Petticoat',
+                  counterText: '',
+                ),
+              ),
             ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _isSaving ? null : _addInclusion,
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Add'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 46),
+                backgroundColor: const Color(0xFFF5F5F5),
+                foregroundColor: AppColors.textOnSoft,
+                side: const BorderSide(color: AppColors.outlineSoft),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_inclusions.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final inclusion in _inclusions)
+                InputChip(
+                  label: Text(inclusion),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.outlineSoft),
+                  onDeleted: _isSaving
+                      ? null
+                      : () => setState(() {
+                          _inclusions.remove(inclusion);
+                          _dirty = true;
+                        }),
+                  deleteButtonTooltipMessage: 'Remove $inclusion',
+                ),
+            ],
           ),
         ],
-      ),
-      action: FilledButton(
-        onPressed: _isSaving ? null : _saveItem,
-        child: _isSaving
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(_isEditing ? 'Save Changes' : 'Add Item'),
+      ],
+    );
+  }
+
+  /// Figma footer: Cancel and the maroon Save item button.
+  /// UI audit #27: the app's primary button style (FilledButton).
+  Widget _bottomBar() {
+    return Material(
+      color: const Color(0xFFFDFAFB),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.rowDivider)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                // Back: still asks first when something changed (PopScope).
+                onPressed: _isSaving
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  foregroundColor: AppColors.textOnSoft,
+                  side: const BorderSide(color: AppColors.outlineSoft),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _isSaving ? null : _saveItem,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  backgroundColor: AppColors.maroon,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: _isSaving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save item'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -769,27 +934,52 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmDiscard();
       },
-      child: Scaffold(
-        // Phase 2: light grey page under the white section cards (H4).
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        // Customer redesign 2: shared header with the Orange 150 mark (H4).
-        appBar: BrandAppBar(
-          title: _isEditing ? 'Edit Item' : 'Add Item',
-          backgroundColor: AppColors.maroonDeep, // as on the Dashboard
-          showLogo: false, // no hanger mark on staff headers
+      child: Theme(
+        data: staffFormTheme(Theme.of(context)),
+        child: Scaffold(
+          backgroundColor: AppColors.blush, // staff page color (Figma)
+          appBar: BrandAppBar(
+            title: _isEditing ? 'Edit Item' : 'Add Item',
+            backgroundColor: AppColors.maroonDeep, // as on the Dashboard
+            showLogo: false, // no hanger mark on staff headers
+          ),
+          // The footer only while the form is shown.
+          bottomNavigationBar: _isLoading || _loadError != null
+              ? null
+              : _bottomBar(),
+          // UI audit #28: the shared loading and error (Retry) views.
+          body: _isLoading
+              ? const LoadingView(message: 'Loading item...')
+              // Only a failed LOAD replaces the form; a failed save does not.
+              : _loadError != null
+              ? ErrorView(message: _loadError!, onRetry: _loadItem)
+              : _buildForm(),
         ),
-        // Phase 2: Save in a sticky bar, only while the form is shown.
-        bottomNavigationBar: _isLoading || _loadError != null
-            ? null
-            : _bottomBar(),
-        // UI audit #28: the shared loading and error (Retry) views.
-        body: _isLoading
-            ? const LoadingView(message: 'Loading item...')
-            // Only a failed LOAD replaces the form; a failed save does not.
-            : _loadError != null
-            ? ErrorView(message: _loadError!, onRetry: _loadItem)
-            : _buildForm(),
       ),
     );
   }
+}
+
+/// The dashed pink border of the "Add photos" tile.
+class _DashedBorderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(rect, Paint()..color = const Color(0xFFFDF8FA));
+    final paint = Paint()
+      ..color = const Color(0xFFD7B9C2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final metric in (Path()..addRRect(rect)).computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
 }

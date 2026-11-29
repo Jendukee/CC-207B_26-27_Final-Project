@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/staff_member.dart';
 import 'package:orange150_rental/features/shop_dashboard/widgets/staff_password_field.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
 
 /// Opens the sheet for [name]. Completes with true when the password was
 /// changed.
@@ -26,7 +27,10 @@ Future<bool?> showResetPasswordSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => ResetPasswordSheet(name: name, onSubmit: onSubmit),
+    builder: (sheetContext) => Theme(
+      data: staffFormTheme(Theme.of(sheetContext)),
+      child: ResetPasswordSheet(name: name, onSubmit: onSubmit),
+    ),
   );
 }
 

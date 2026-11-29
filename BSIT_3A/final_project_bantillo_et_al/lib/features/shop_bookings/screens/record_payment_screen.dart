@@ -9,6 +9,13 @@
 //   checks the same rules again.
 // * On success: snackbar, then back to the details screen with result true.
 //
+// Return penalties (0019): a returned booking that still owes a penalty
+// gets the Penalty kind (and only that kind), pre-selected when opened with
+// ?kind=penalty ("Record penalty payment"). The amount starts at the
+// remaining penalty, may be partial, and is checked against it
+// (PaymentRules.validatePenaltyAmount). It never changes the rental balance
+// or the status; the sticky bar shows the penalty left after it.
+//
 // Shop-side redesign (Phase 2): grey page with sectioned white cards (the
 // booking summary, then "Payment" with kind, amount and method), and the
 // sticky bar shows the balance after this payment on the left and "Save
@@ -37,14 +44,26 @@ import 'package:orange150_rental/features/shop_bookings/widgets/detail_section.d
 import 'package:orange150_rental/shared/models/booking.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
 import 'package:orange150_rental/shared/models/payment.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
 
 /// The staff "Record Payment" screen.
 class RecordPaymentScreen extends StatefulWidget {
   /// Creates the screen for [bookingId].
-  const RecordPaymentScreen({super.key, required this.bookingId});
+  const RecordPaymentScreen({
+    super.key,
+    required this.bookingId,
+    this.initialKind,
+  });
 
   /// Path parameter from the route (see shop_bookings_routes.dart).
   final String bookingId;
+
+  /// Kind to pre-select when it applies, from ?kind=... (0019: "penalty"
+  /// from "Record penalty payment"). Null picks the usual default.
+  final PaymentKind? initialKind;
+
+  /// URL query key for [initialKind], e.g. .../payment?kind=penalty.
+  static const String kindParam = 'kind';
 
   @override
   State<RecordPaymentScreen> createState() => _RecordPaymentScreenState();
@@ -100,10 +119,20 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       final preferred = row.paymentOption == PaymentOption.half
           ? PaymentKind.down
           : PaymentKind.full;
+      // 0019: a returned booking with a penalty due takes a penalty
+      // payment (asked for with ?kind=penalty, or the only thing left).
+      final penalty =
+          BookingRules.canRecordPenaltyPayment(row) &&
+          (widget.initialKind == PaymentKind.penalty ||
+              !BookingRules.canRecordPayment(row));
       setState(() {
         _booking = booking;
         _loading = false;
-        _kind = kinds.contains(preferred) ? preferred : kinds.first;
+        _kind = penalty
+            ? PaymentKind.penalty
+            : kinds.contains(preferred)
+            ? preferred
+            : kinds.first;
       });
       _fillAmount();
     } on ShopBookingsException catch (e) {
@@ -122,9 +151,19 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       _kind,
       total: row.totalAmount,
       paid: row.amountPaid,
+      penaltyDue: row.penaltyDue, // 0019: pre-fill the remaining penalty
     );
     _amount.text = amount.toStringAsFixed(2);
   }
+
+  /// True for a penalty payment (0019).
+  bool get _isPenalty => _kind == PaymentKind.penalty;
+
+  /// True when this booking takes any payment: a rental payment, or a
+  /// penalty payment once returned (0019).
+  static bool _canPay(Booking row) =>
+      BookingRules.canRecordPayment(row) ||
+      BookingRules.canRecordPenaltyPayment(row);
 
   /// Changes the kind and refills the amount.
   void _onKindChanged(PaymentKind kind) {
@@ -157,8 +196,12 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Payment of ${Formatters.peso(amount)} recorded.'
-            '${reservedNow ? ' Booking is now Reserved.' : ''}',
+            // 0019: penalty payments say so, and when the penalty is settled.
+            _isPenalty
+                ? 'Penalty payment of ${Formatters.peso(amount)} recorded.'
+                      '${updated.hasPenaltyDue ? '' : ' Penalty paid in full.'}'
+                : 'Payment of ${Formatters.peso(amount)} recorded.'
+                      '${reservedNow ? ' Booking is now Reserved.' : ''}',
           ),
         ),
       );
@@ -185,34 +228,37 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         !_loading &&
         _loadError == null &&
         booking != null &&
-        BookingRules.canRecordPayment(booking.booking);
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      // Customer redesign 2: shared header with the Orange 150 mark (H4).
-      appBar: const BrandAppBar(
-        title: 'Record Payment',
-        backgroundColor: AppColors.maroonDeep, // as on the Dashboard
-        showLogo: false, // no hanger mark on staff headers
+        _canPay(booking.booking); // 0019: penalty payments too
+    return Theme(
+      data: staffFormTheme(Theme.of(context)),
+      child: Scaffold(
+        backgroundColor: AppColors.blush, // staff page color (Figma)
+        // Customer redesign 2: shared header with the Orange 150 mark (H4).
+        appBar: const BrandAppBar(
+          title: 'Record Payment',
+          backgroundColor: AppColors.maroonDeep, // as on the Dashboard
+          showLogo: false, // no hanger mark on staff headers
+        ),
+        body: _buildBody(),
+        // Customer redesign: the shared sticky bottom bar keeps Save payment
+        // visible above the keyboard (same widget as the customer checkout).
+        bottomNavigationBar: showForm
+            ? StickyActionBar(
+                // Phase 2: the live balance after this payment on the left.
+                leading: _balanceAfterSummary(booking.booking),
+                action: FilledButton.icon(
+                  onPressed: _submitting ? null : _submit,
+                  icon: _submitting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: Text(_submitting ? 'Saving...' : 'Save payment'),
+                ),
+              )
+            : null,
       ),
-      body: _buildBody(),
-      // Customer redesign: the shared sticky bottom bar keeps Save payment
-      // visible above the keyboard (same widget as the customer checkout).
-      bottomNavigationBar: showForm
-          ? StickyActionBar(
-              // Phase 2: the live balance after this payment on the left.
-              leading: _balanceAfterSummary(booking.booking),
-              action: FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: Text(_submitting ? 'Saving...' : 'Save payment'),
-              ),
-            )
-          : null,
     );
   }
 
@@ -227,13 +273,16 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     }
 
     final row = booking.booking;
-    if (!BookingRules.canRecordPayment(row)) {
+    if (!_canPay(row)) {
       final status = BookingRules.effectiveStatus(row);
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            row.balance <= 0
+            // 0019: a returned booking can only take a penalty payment.
+            status == BookingStatus.returned
+                ? 'This booking has no penalty due.'
+                : row.balance <= 0
                 ? 'This booking is already paid in full.'
                 : 'Payments cannot be recorded for a ${status.label} booking.',
             textAlign: TextAlign.center,
@@ -300,13 +349,31 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         DetailRow(
           label: 'Balance',
           value: Formatters.peso(row.balance),
-          emphasize: true,
+          emphasize: !_isPenalty,
         ),
+        // 0019: the return penalty, when paying it.
+        if (_isPenalty) ...[
+          DetailRow(
+            label: 'Penalty total',
+            value: Formatters.peso(row.penaltyTotal),
+          ),
+          DetailRow(
+            label: 'Penalty paid',
+            value: Formatters.peso(row.penaltyPaid),
+          ),
+          DetailRow(
+            label: 'Penalty due',
+            value: Formatters.peso(row.penaltyDue),
+            emphasize: true,
+          ),
+        ],
       ],
     );
   }
 
   /// Full / down / balance. Kinds that do not apply are disabled.
+  /// 0019: a returned booking shows only "Penalty" (rental payments and
+  /// penalty payments never apply to the same booking at once).
   Widget _kindPicker(Booking row) {
     final allowed = PaymentRules.allowedKinds(paid: row.amountPaid);
     return Column(
@@ -314,29 +381,18 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       children: [
         Text('Payment kind', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
-        SegmentedButton<PaymentKind>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: PaymentKind.full,
-              label: const Text('Full'),
-              enabled: allowed.contains(PaymentKind.full),
-            ),
-            ButtonSegment(
-              value: PaymentKind.down,
-              label: const Text('Down 50%'),
-              enabled: allowed.contains(PaymentKind.down),
-            ),
-            ButtonSegment(
-              value: PaymentKind.balance,
-              label: const Text('Balance'),
-              enabled: allowed.contains(PaymentKind.balance),
-            ),
-          ],
-          selected: {_kind},
-          onSelectionChanged: _submitting
-              ? null
-              : (selection) => _onKindChanged(selection.first),
+        // Figma toggle buttons; kinds that do not apply are disabled.
+        StaffChoiceGroup<PaymentKind>(
+          values: _isPenalty
+              ? const [PaymentKind.penalty]
+              : const [PaymentKind.full, PaymentKind.down, PaymentKind.balance],
+          labelOf: (kind) => switch (kind) {
+            PaymentKind.down => 'Down 50%',
+            _ => kind.label,
+          },
+          selected: _kind,
+          isEnabled: (kind) => _isPenalty || allowed.contains(kind),
+          onChanged: _submitting ? null : _onKindChanged,
         ),
       ],
     );
@@ -344,7 +400,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
 
   /// Amount in pesos. Read-only for full and down payments.
   Widget _amountField(Booking row) {
-    final fixed = _kind != PaymentKind.balance;
+    // Balance and penalty (0019) payments may be partial; full and down
+    // are fixed by the kind.
+    final fixed = _kind != PaymentKind.balance && !_isPenalty;
     return TextFormField(
       controller: _amount,
       readOnly: fixed,
@@ -358,7 +416,11 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         prefixText: '₱ ',
         helperText: fixed
             ? 'Set by the payment kind.'
+            : _isPenalty
+            ? 'Up to ${Formatters.peso(row.penaltyDue)} penalty due. '
+                  'Partial payments are OK.'
             : 'Up to ${Formatters.peso(row.balance)}. Partial payments are OK.',
+        helperMaxLines: 2,
       ),
       // Rebuild the running balance as staff type.
       onChanged: (_) => setState(() => _submitError = null),
@@ -367,6 +429,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         kind: _kind,
         total: row.totalAmount,
         paid: row.amountPaid,
+        penaltyDue: row.penaltyDue, // 0019: checked for penalty payments
       ),
     );
   }
@@ -388,8 +451,15 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   }
 
   /// The balance left after the amount typed so far (same PaymentRules).
+  /// 0019: for a penalty payment, the penalty left instead.
   double _balanceAfter(Booking row) {
     final amount = PaymentRules.parseAmount(_amount.text) ?? 0;
+    if (_isPenalty) {
+      return PaymentRules.penaltyAfter(
+        penaltyDue: row.penaltyDue,
+        amount: amount,
+      );
+    }
     return PaymentRules.balance(
       total: row.totalAmount,
       paid: row.amountPaid + (amount > 0 ? amount : 0),
@@ -403,7 +473,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Balance after', style: theme.textTheme.bodySmall),
+        Text(
+          _isPenalty ? 'Penalty after' : 'Balance after', // 0019
+          style: theme.textTheme.bodySmall,
+        ),
         Text(
           Formatters.peso(_balanceAfter(row)),
           style: theme.textTheme.titleMedium?.copyWith(
@@ -427,7 +500,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           children: [
             Expanded(
               child: Text(
-                'Balance after this payment',
+                _isPenalty // 0019
+                    ? 'Penalty due after this payment'
+                    : 'Balance after this payment',
                 style: theme.textTheme.bodyLarge,
               ),
             ),

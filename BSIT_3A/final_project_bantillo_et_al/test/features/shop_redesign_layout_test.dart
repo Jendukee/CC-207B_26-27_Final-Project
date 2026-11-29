@@ -102,7 +102,7 @@ void main() {
       ),
     );
     expect(find.text('Cleaning / Repair'), findsWidgets);
-    expect(find.text('Edit'), findsWidgets);
+    expect(find.byIcon(Icons.edit_outlined), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

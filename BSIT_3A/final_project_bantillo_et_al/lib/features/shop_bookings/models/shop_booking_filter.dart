@@ -8,6 +8,8 @@
 //   from   : earliest event date, yyyy-MM-dd
 //   to     : latest event date, yyyy-MM-dd
 //   q      : search text (reference number or customer name)
+//   penalty: "due" = returned bookings that still owe a return penalty
+//            (0019; the dashboard's "Unpaid penalties" links here)
 //
 // OWNER: Member 3.
 
@@ -17,7 +19,13 @@ import 'package:orange150_rental/shared/models/booking_status.dart';
 /// Immutable filter for the bookings list.
 class ShopBookingFilter {
   /// Creates a filter. All fields are optional; an empty filter shows all.
-  const ShopBookingFilter({this.status, this.query = '', this.from, this.to});
+  const ShopBookingFilter({
+    this.status,
+    this.query = '',
+    this.from,
+    this.to,
+    this.penaltyDue = false,
+  });
 
   /// Reads the filter from URL query parameters (bad values are ignored).
   factory ShopBookingFilter.fromQuery(Map<String, String> params) {
@@ -31,8 +39,16 @@ class ShopBookingFilter {
       query: (params[queryKey] ?? '').trim(),
       from: DateTime.tryParse(params[fromKey] ?? ''),
       to: DateTime.tryParse(params[toKey] ?? ''),
+      // 0019: ?penalty=due
+      penaltyDue: params[penaltyKey] == penaltyDueValue,
     );
   }
+
+  /// URL key for the penalty filter (0019).
+  static const String penaltyKey = 'penalty';
+
+  /// The only [penaltyKey] value: bookings that owe a penalty.
+  static const String penaltyDueValue = 'due';
 
   /// URL key for the status.
   static const String statusKey = 'status';
@@ -59,11 +75,15 @@ class ShopBookingFilter {
   /// Latest event date, inclusive.
   final DateTime? to;
 
+  /// Only returned bookings that still owe a return penalty (0019).
+  final bool penaltyDue;
+
   /// True when a date range is set.
   bool get hasDateRange => from != null && to != null;
 
   /// Copy with some fields changed. Pass `clearStatus` / `clearDates` to
   /// remove those filters (null alone means "keep the old value").
+  /// [penaltyDue] null keeps the old value (0019).
   ShopBookingFilter copyWith({
     BookingStatus? status,
     bool clearStatus = false,
@@ -71,12 +91,14 @@ class ShopBookingFilter {
     DateTime? from,
     DateTime? to,
     bool clearDates = false,
+    bool? penaltyDue,
   }) {
     return ShopBookingFilter(
       status: clearStatus ? null : (status ?? this.status),
       query: query ?? this.query,
       from: clearDates ? null : (from ?? this.from),
       to: clearDates ? null : (to ?? this.to),
+      penaltyDue: penaltyDue ?? this.penaltyDue,
     );
   }
 
@@ -86,6 +108,7 @@ class ShopBookingFilter {
     if (query.isNotEmpty) queryKey: query,
     if (from != null) fromKey: Formatters.isoDate(from!),
     if (to != null) toKey: Formatters.isoDate(to!),
+    if (penaltyDue) penaltyKey: penaltyDueValue,
   };
 
   // Two filters are equal when all fields match. The list screen uses this
@@ -96,8 +119,9 @@ class ShopBookingFilter {
       other.status == status &&
       other.query == query &&
       other.from == from &&
-      other.to == to;
+      other.to == to &&
+      other.penaltyDue == penaltyDue;
 
   @override
-  int get hashCode => Object.hash(status, query, from, to);
+  int get hashCode => Object.hash(status, query, from, to, penaltyDue);
 }

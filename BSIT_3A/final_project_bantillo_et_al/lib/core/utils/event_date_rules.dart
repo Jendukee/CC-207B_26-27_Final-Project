@@ -13,12 +13,12 @@
 
 /// Pure helpers for choosing an event date.
 abstract final class EventDateRules {
-  /// Earliest event date a customer can choose: 2 days from today, so the
-  /// pick-up (day before) is tomorrow or later and the 48-hour payment
-  /// deadline ends before pick-up day (create_reservation, 0009).
+  /// Earliest event date a customer can choose: tomorrow, so the pick-up
+  /// (day before) is today or later. A same-day pick-up must be paid by
+  /// the end of today (create_reservation, 0021).
   static DateTime earliestEventDate([DateTime? now]) {
     final base = now ?? DateTime.now();
-    return DateTime(base.year, base.month, base.day + 2);
+    return DateTime(base.year, base.month, base.day + 1);
   }
 
   /// [date] without the time, so days compare correctly.

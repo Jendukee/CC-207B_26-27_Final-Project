@@ -18,41 +18,10 @@ class CatalogService {
         .eq('condition', ItemCondition.available.dbValue)
         .order('created_at', ascending: false);
 
-    var items = rows.map((row) => Item.fromMap(row)).toList();
-
-    final query = filter.query.trim().toLowerCase();
-
-    if (query.isNotEmpty) {
-      items = items.where((item) {
-        return item.name.toLowerCase().contains(query) ||
-            item.description.toLowerCase().contains(query);
-      }).toList();
-    }
-
-    if (filter.type != null) {
-      items = items.where((item) => item.type == filter.type).toList();
-    }
-
-    if (filter.ageGroup != null) {
-      items = items.where((item) => item.ageGroup == filter.ageGroup).toList();
-    }
-
-    if (filter.size != null && filter.size!.trim().isNotEmpty) {
-      items = items
-          .where(
-            (item) =>
-                item.size.toLowerCase() == filter.size!.trim().toLowerCase(),
-          )
-          .toList();
-    }
-
-    if (filter.minPrice != null) {
-      items = items.where((item) => item.price >= filter.minPrice!).toList();
-    }
-
-    if (filter.maxPrice != null) {
-      items = items.where((item) => item.price <= filter.maxPrice!).toList();
-    }
+    var items = rows
+        .map((row) => Item.fromMap(row))
+        .where(filter.matches)
+        .toList();
 
     if (filter.eventDate != null) {
       final eventDate = _dateOnly(filter.eventDate!);

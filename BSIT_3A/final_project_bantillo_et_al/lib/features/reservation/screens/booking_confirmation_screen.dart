@@ -25,6 +25,7 @@ import 'package:orange150_rental/core/widgets/status_chip.dart';
 import 'package:orange150_rental/features/reservation/services/reservation_service.dart';
 import 'package:orange150_rental/shared/models/booking.dart';
 import 'package:orange150_rental/shared/models/payment_plan.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// The Request submitted screen.
 class BookingConfirmationScreen extends StatefulWidget {
@@ -52,6 +53,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       backgroundColor: theme.colorScheme.surfaceContainerLow,
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
         title: 'Request submitted',
         automaticallyImplyLeading: false, // nothing to go back to
       ),

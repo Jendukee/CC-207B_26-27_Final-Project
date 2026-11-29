@@ -1,8 +1,8 @@
-// One item in the staff Inventory grid (shop-side redesign, Phase 2), laid
-// out like the customer Browse card so staff see items the way customers
-// do (H4): a tall photo with the condition chip in its corner, the name
-// (2 lines max), "Type · Age group · Size", the price in maroon and "Edit".
-// The whole card is one 48 px+ tap target that opens the item form.
+// One item in the staff Inventory grid, Figma "Inventory": a cream photo
+// area (the photo, or a hanger in a soft circle) with an edit pencil, then
+// "TYPE · AGE GROUP", the name, the price with a size tag, a soft condition
+// pill (dot + text, never color alone), the description and inclusions.
+// The whole card is one tap target that opens the item form.
 //
 // Also here: the grid layout (2 columns on phones, 3 from 700 px, 4 from
 // 1000 px, the same breakpoints as Browse) and its skeleton. Copied from
@@ -15,39 +15,49 @@ import 'package:flutter/material.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/widgets/skeleton_box.dart';
-import 'package:orange150_rental/core/widgets/status_chip.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 
-/// Height under the photo for the name, details, price and "Edit".
-const double inventoryCardTextHeight = 140;
+/// Height of the cream photo area.
+const double inventoryPhotoHeight = 192;
 
-/// Width / height of the photo (same shape as Browse).
-const double inventoryPhotoAspect = 0.71;
+/// Fixed card height (photo + details), as in the design.
+const double inventoryCardHeight = 480;
 
 /// The grid layout for a grid [width] wide (without side padding).
 SliverGridDelegate inventoryGridDelegate(double width) {
-  const spacing = 12.0;
   final columns = width >= 1000
       ? 4
       : width >= 700
       ? 3
       : 2;
-  final cardWidth = (width - spacing * (columns - 1)) / columns;
-  final cardHeight = cardWidth / inventoryPhotoAspect + inventoryCardTextHeight;
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
-    crossAxisSpacing: spacing,
-    mainAxisSpacing: 12,
-    childAspectRatio: cardWidth / cardHeight,
+    crossAxisSpacing: 16,
+    mainAxisSpacing: 16,
+    mainAxisExtent: inventoryCardHeight,
   );
 }
 
-/// Condition chip colors, dark enough for white text (UI audit #19).
-Color inventoryConditionColor(ItemCondition condition) => switch (condition) {
-  ItemCondition.available => AppColors.success,
-  ItemCondition.cleaningRepair => AppColors.warningOrange,
-  ItemCondition.retired => AppColors.neutralGrey,
-};
+/// Soft pill colors per condition: (background, dot, text). Text passes
+/// WCAG AA on its background.
+(Color, Color, Color) inventoryConditionColors(ItemCondition condition) =>
+    switch (condition) {
+      ItemCondition.available => (
+        const Color(0xFFE8F0EB),
+        const Color(0xFF537B69),
+        const Color(0xFF3C6853),
+      ),
+      ItemCondition.cleaningRepair => (
+        AppColors.pendingPill,
+        AppColors.pendingDot,
+        AppColors.pendingText,
+      ),
+      ItemCondition.retired => (
+        const Color(0xFFEEEEEE),
+        AppColors.neutralGrey,
+        AppColors.neutralGrey,
+      ),
+    };
 
 /// A grid card for one inventory item.
 class InventoryItemCard extends StatelessWidget {
@@ -62,8 +72,10 @@ class InventoryItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final size = item.size.isEmpty ? 'No size' : item.size;
+    final (pillBg, pillDot, pillText) = inventoryConditionColors(
+      item.condition,
+    );
     return Semantics(
       button: true,
       label:
@@ -72,20 +84,19 @@ class InventoryItemCard extends StatelessWidget {
           'Edit item.',
       excludeSemantics: true,
       child: Material(
-        color: theme.colorScheme.surface,
+        color: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.8),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.cardBorder, width: 0.8),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Photo with the condition chip (text + color, never color
-              // alone).
-              Expanded(
+              SizedBox(
+                height: inventoryPhotoHeight,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -93,80 +104,164 @@ class InventoryItemCard extends StatelessWidget {
                       Image.network(
                         item.photoUrls.first,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _placeholder(theme),
+                        errorBuilder: (_, _, _) => _placeholder(),
                       )
                     else
-                      _placeholder(theme),
+                      _placeholder(),
+                    // Edit pencil (part of the card's tap area).
                     Positioned(
-                      top: 8,
-                      left: 8,
-                      right: 8,
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: StatusChip(
-                          label: item.condition.label,
-                          color: inventoryConditionColor(item.condition),
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: AppColors.inkDark,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${item.type.label} · ${item.ageGroup.label} · $size',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      Formatters.peso(item.price),
-                      style: const TextStyle(
-                        color: AppColors.maroon,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.edit_outlined,
-                          size: 14,
-                          color: AppColors.textPrimary,
+              Expanded(
+                // Never overflows: long text is clipped at the card edge.
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${item.type.label} · ${item.ageGroup.label}'
+                            .toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                          letterSpacing: 1.2,
                         ),
-                        SizedBox(width: 4),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.inkDark,
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            Formatters.peso(item.price),
+                            style: const TextStyle(
+                              color: AppColors.inkDark,
+                              fontSize: 18,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: AppColors.outlineSoft,
+                                width: 0.8,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'Size $size',
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: pillDot,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                item.condition.label,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: pillText, fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (item.description.isNotEmpty) ...[
+                        const SizedBox(height: 12),
                         Text(
-                          'Edit',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                          item.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 14,
+                            height: 1.6,
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      const Divider(height: 1, color: AppColors.rowDivider),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Inclusions',
+                        style: TextStyle(
+                          color: AppColors.textOnSoft,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        item.inclusions.isEmpty
+                            ? 'None'
+                            : item.inclusions.join(', '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -176,19 +271,24 @@ class InventoryItemCard extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(ThemeData theme) => ColoredBox(
-    color: theme.colorScheme.surfaceContainerHighest,
+  Widget _placeholder() => ColoredBox(
+    color: AppColors.panelHeader,
     child: Center(
-      child: Icon(
-        Icons.checkroom,
-        size: 40,
-        color: theme.colorScheme.onSurfaceVariant,
+      child: Container(
+        width: 80,
+        height: 80,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.4),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+        ),
+        child: const Icon(Icons.checkroom, size: 40, color: AppColors.maroon),
       ),
     ),
   );
 }
 
-/// Grey placeholder cards in the same grid while the inventory loads.
+// Grey placeholder cards in the same grid while the inventory loads.
 class InventoryGridSkeleton extends StatelessWidget {
   /// Creates [count] placeholder cards.
   const InventoryGridSkeleton({super.key, this.count = 6});

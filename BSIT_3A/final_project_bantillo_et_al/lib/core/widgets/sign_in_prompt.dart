@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/router/route_names.dart';
-import 'package:orange150_rental/core/theme/app_colors.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// Sign in / Create account buttons, plus an optional "Staff sign in" link.
 class SignInPrompt extends StatelessWidget {
@@ -41,18 +41,39 @@ class SignInPrompt extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Figma guest Profile: large tan person icon, centered text,
+              // wide maroon button.
               const Icon(Icons.account_circle_outlined,
-                  size: 72, color: AppColors.gold),
-              const SizedBox(height: 12),
+                  size: 80, color: Color(0xFFD9915A)),
+              const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 24),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: CustomerColors.button,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 onPressed: () =>
                     context.goNamed(RouteNames.login, queryParameters: query),
                 child: const Text('Sign in'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: CustomerColors.button,
+                  side: const BorderSide(color: CustomerColors.button),
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 onPressed: () => context.goNamed(RouteNames.register,
                     queryParameters: query),
                 child: const Text('Create an account'),

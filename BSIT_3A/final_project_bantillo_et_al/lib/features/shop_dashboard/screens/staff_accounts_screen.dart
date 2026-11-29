@@ -247,7 +247,7 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
     final owner = _isOwner;
     return Scaffold(
       // Same grey page as the other staff screens.
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      backgroundColor: AppColors.blush, // staff page color (Figma)
       appBar: const BrandAppBar(
         title: 'Staff accounts',
         backgroundColor: AppColors.maroonDeep, // as on the Dashboard

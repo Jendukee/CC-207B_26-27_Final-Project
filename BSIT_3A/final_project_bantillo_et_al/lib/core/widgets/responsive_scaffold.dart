@@ -3,7 +3,7 @@
 // - Width >= 600: side NavigationRail (tablets and web), so staff screens
 //   work well on the shop's tablet and on a laptop browser.
 // - With alwaysBottomBar: true (customer shell) the bottom NavigationBar
-//   is used at every width.
+//   is used at every width, styled like the Figma CustomerNav.
 // - Shop-side redesign (Phase 2): the rail shows the Orange 150 mark at the
 //   top (H4).
 // - Staff dashboard design: from 1000 px the staff shell shows the dark
@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/theme/app_colors.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 import 'package:orange150_rental/core/widgets/brand_sidebar.dart';
 
 /// One tab in the navigation bar / rail.
@@ -141,6 +142,8 @@ class ResponsiveScaffold extends StatelessWidget {
       );
     }
 
+    if (alwaysBottomBar) return _customerBar();
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -154,6 +157,73 @@ class ResponsiveScaffold extends StatelessWidget {
               label: d.label,
             ),
         ],
+      ),
+    );
+  }
+
+  /// Customer bottom bar (Figma CustomerNav): white, thin warm top border,
+  /// grey labels, the selected tab in red with a short bar above its icon.
+  Widget _customerBar() {
+    Widget icon(IconData data, {required bool selected}) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 18,
+          height: 3,
+          decoration: BoxDecoration(
+            color: selected ? CustomerColors.brand : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Icon(
+          data,
+          size: 22,
+          color: selected ? CustomerColors.brand : CustomerColors.navInactive,
+        ),
+      ],
+    );
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: CustomerColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0F2E1F16),
+              blurRadius: 9,
+              offset: Offset(0, -4),
+            ),
+          ],
+        ),
+        child: NavigationBar(
+          height: 70,
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: Colors.transparent,
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? const TextStyle(
+                    color: CustomerColors.brand,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  )
+                : const TextStyle(
+                    color: CustomerColors.navInactive,
+                    fontSize: 11,
+                  ),
+          ),
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: _onSelect,
+          destinations: [
+            for (final d in destinations)
+              NavigationDestination(
+                icon: icon(d.icon, selected: false),
+                selectedIcon: icon(d.selectedIcon, selected: true),
+                label: d.label,
+              ),
+          ],
+        ),
       ),
     );
   }

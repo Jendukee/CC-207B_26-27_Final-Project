@@ -11,6 +11,9 @@
 //   * the signed agreement: "Signed as <name> on <date>" and "View signed
 //     agreement", which opens the exact form saved at signing (Phase 2)
 //   * "Contact the shop" and, while allowed, "Cancel booking" (asks first)
+//   * Return penalties (0019): a "Return charges" card when the return set
+//     a penalty (late fee, damage charge, damage notes, total, paid,
+//     remaining, how to pay and Contact the shop; no checklist photos)
 //
 // OWNER: Member 2.
 
@@ -35,6 +38,7 @@ import 'package:orange150_rental/features/my_bookings/services/my_bookings_servi
 import 'package:orange150_rental/features/my_bookings/widgets/booking_formatters.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
 import 'package:orange150_rental/shared/models/payment.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 class CustomerBookingDetailsScreen extends StatefulWidget {
   const CustomerBookingDetailsScreen({super.key, required this.bookingId});
@@ -63,15 +67,21 @@ class _CustomerBookingDetailsScreenState
   }
 
   Future<BookingDetails> _load() async {
-    final results = await Future.wait<Object>([
+    final results = await Future.wait<Object?>([
       _service.getBooking(widget.bookingId),
       _service.listPayments(widget.bookingId),
       _service.checklistDates(widget.bookingId),
+      // 0019: the return charges. If they cannot load (e.g. before the
+      // migration) the page still opens, just without the breakdown.
+      _service
+          .returnCharges(widget.bookingId)
+          .then<ReturnCharges?>((c) => c, onError: (_) => null),
     ]);
     return BookingDetails(
-      myBooking: results[0] as MyBooking,
-      payments: results[1] as List<Payment>,
-      checklistDates: results[2] as Map<String, DateTime>,
+      myBooking: results[0]! as MyBooking,
+      payments: results[1]! as List<Payment>,
+      checklistDates: results[2]! as Map<String, DateTime>,
+      returnCharges: results[3] as ReturnCharges?,
     );
   }
 
@@ -133,6 +143,9 @@ class _CustomerBookingDetailsScreenState
       // Customer redesign 2: shared header with the Orange 150 mark (H4),
       // showing only the title and, once loaded, the reference number.
       appBar: BrandAppBar(
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
         titleWidget: FutureBuilder<BookingDetails>(
           future: _future,
           builder: (context, snap) => _HeaderTitle(
@@ -263,6 +276,9 @@ class _CustomerBookingDetailsScreenState
               ),
             ),
 
+            // 0019: late fee / damage charge set at the return.
+            if (d.showReturnCharges) _returnChargesCard(d, gap),
+
             // Phase 3: a booking waiting for payment shows how to pay, with the
             // GCash number and shop contact numbers pre-filled (the same card as
             // the "Request submitted" screen).
@@ -384,6 +400,76 @@ class _CustomerBookingDetailsScreenState
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Return penalties (0019): the "Return charges" card. Late fee, damage
+  /// charge, the damage notes, total, paid and remaining; while something
+  /// is owed, how to pay (GCash or at the shop) and Contact the shop. The
+  /// checklist photos are staff-only and are not shown.
+  Widget _returnChargesCard(BookingDetails d, EdgeInsets margin) {
+    final b = d.booking;
+    final charges = d.returnCharges;
+    final theme = Theme.of(context);
+    return SectionCard(
+      title: 'Return charges',
+      icon: Icons.report_outlined,
+      margin: margin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (charges != null) ...[
+            _row('Late fee', formatPeso(charges.lateFee)),
+            _row('Damage charge', formatPeso(charges.damageCharge)),
+            const SizedBox(height: 4),
+            Text('What we found', style: theme.textTheme.labelLarge),
+            Text(d.damageNotesText),
+            const Divider(),
+          ],
+          _row('Total', formatPeso(b.penaltyTotal)),
+          _row('Paid', formatPeso(b.penaltyPaid)),
+          _row('Remaining', formatPeso(b.penaltyDue), bold: true),
+          const SizedBox(height: 8),
+          // Icon + text, never color alone.
+          Row(
+            children: [
+              Icon(
+                b.hasPenaltyDue
+                    ? Icons.error_outline
+                    : Icons.check_circle_outline,
+                color: b.hasPenaltyDue ? AppColors.deepRed : AppColors.success,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  b.hasPenaltyDue
+                      ? 'Penalty due ${formatPeso(b.penaltyDue)}'
+                      : 'Penalty paid. Thank you!',
+                  style: TextStyle(
+                    color: b.hasPenaltyDue
+                        ? AppColors.deepRed
+                        : AppColors.success,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (b.hasPenaltyDue) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Pay at the shop or through GCash',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            // Same shared instructions as "How to pay" (GCash number and
+            // shop contacts); null method shows the GCash steps.
+            PaymentInstructions(method: null, referenceNo: b.referenceNo),
+            const SizedBox(height: 8),
+            const ContactShopButton(outlined: true),
+          ],
+        ],
       ),
     );
   }

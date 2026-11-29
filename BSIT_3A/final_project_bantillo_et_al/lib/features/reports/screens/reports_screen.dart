@@ -80,12 +80,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      backgroundColor: AppColors.blush, // staff page color (Figma)
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
         // Staff header: dark maroon, as on the Dashboard.
         backgroundColor: AppColors.maroonDeep,
         showLogo: false, // no hanger mark on staff headers
+        titleSpacing: 40, // same title position as the Dashboard
         title: 'Reports',
         actions: [
           IconButton(

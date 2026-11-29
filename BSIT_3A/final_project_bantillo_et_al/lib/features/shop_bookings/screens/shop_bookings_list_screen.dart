@@ -94,8 +94,7 @@ class _ShopBookingsListScreenState extends State<ShopBookingsListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      // Customer redesign 2: shared header with the Orange 150 mark (H4).
+      backgroundColor: Colors.white,
       appBar: BrandAppBar(
         // Staff header: dark maroon, as on the Dashboard.
         backgroundColor: AppColors.maroonDeep,
@@ -135,7 +134,7 @@ class _ShopBookingsListScreenState extends State<ShopBookingsListScreen> {
       children: [
         // Pinned: the filters stay on a white bar while the list scrolls.
         Material(
-          color: Theme.of(context).colorScheme.surface,
+          color: Colors.white,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: BookingFilterBar(

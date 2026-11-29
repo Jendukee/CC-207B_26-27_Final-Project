@@ -1,19 +1,18 @@
-// Item details, laid out like a product page (customer redesign, Phase 1):
-//   * full-width swipeable photo carousel with a page indicator
-//   * white section cards on a light grey page: price and name, size,
-//     "Inclusions (free accessories)", description, availability calendar
-//   * a sticky bottom bar: "Ask" (opens the Assistant) and a full-width
-//     maroon "Reserve Now"
+// Item details, Figma "Item View":
+//   * full-width swipeable photo carousel with a black back button on it
+//   * name with the favorites heart, red price "/ 3-day rental", type,
+//     description, the size chip, a cream "Included with your rental" box,
+//     then the availability calendar (kept: tapping a date reserves it)
+//   * a sticky bottom bar: "Add to Favorites" (the same toggle as the
+//     heart; guests are asked to sign in) and a maroon "Book Now"
 //
-// Reserve Now:
+// Book Now:
 //   * guests go to Login and come back here afterwards (?from=...)
 //   * signed-in customers get the Reserve sheet to pick the event date,
 //     then the checkout opens: /reserve/:itemId/checkout?date=yyyy-MM-dd
 //     (route defined in reservation_routes.dart; opened by path only)
 //
-// Customer redesign 2 (Phase 1): the shared BrandAppBar with a favorites
-// heart in the header actions (H4, H7); guests reach Login with push, so
-// Back returns here (H3).
+// Guests reach Login with push, so Back returns here (H3).
 //
 // OWNER: Member 1.
 
@@ -25,18 +24,19 @@ import 'package:orange150_rental/core/services/session_controller.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
 import 'package:orange150_rental/features/catalog/services/catalog_service.dart';
 import 'package:orange150_rental/features/catalog/widgets/availability_calendar.dart';
 import 'package:orange150_rental/features/catalog/widgets/favorite_button.dart';
+import 'package:orange150_rental/features/catalog/services/favorites_controller.dart';
 import 'package:orange150_rental/features/catalog/widgets/photo_carousel.dart';
 import 'package:orange150_rental/features/catalog/widgets/reserve_date_sheet.dart';
 import 'package:orange150_rental/core/utils/event_date_rules.dart';
 import 'package:orange150_rental/shared/models/item.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
+import 'package:orange150_rental/core/widgets/back_or_home_button.dart';
 
 /// The item plus its booked days for the availability calendar.
 class _DetailsData {
@@ -62,7 +62,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   final CatalogService _service = CatalogService();
   late Future<_DetailsData> _future;
 
-  /// Booking window offered: from 2 days ahead, for one year.
+  /// Booking window offered: from tomorrow, for one year.
   final DateTime _earliest = EventDateRules.earliestEventDate();
   late final DateTime _latest = DateTime(
     _earliest.year + 1,
@@ -125,46 +125,99 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return FutureBuilder<_DetailsData>(
       future: _future,
       builder: (context, snapshot) {
         final data = snapshot.data;
+        final body = switch (snapshot.connectionState) {
+          ConnectionState.done when snapshot.hasError => ErrorView(
+            message: friendlyErrorMessage(
+              snapshot.error!,
+              fallback:
+                  'This item could not be loaded. It may no longer be '
+                  'available.',
+            ),
+            onRetry: () => setState(() => _future = _load()),
+          ),
+          ConnectionState.done => _details(data!),
+          _ => const LoadingView(message: 'Loading item...'),
+        };
         return Scaffold(
-          backgroundColor: theme.colorScheme.surfaceContainerLow,
-          // Customer redesign 2: shared header (H4) with the favorites heart.
-          appBar: BrandAppBar(
-            title: 'Item details',
-            actions: [
-              FavoriteButton(itemId: widget.itemId, itemName: data?.item.name),
-              const SizedBox(width: 4),
+          backgroundColor: Colors.white,
+          // Figma Item View: no app bar; a black back button sits on the
+          // photo (always shown, also while loading or on errors).
+          body: Stack(
+            children: [
+              body,
+              Positioned(
+                top: 0,
+                left: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Material(
+                      color: Colors.black,
+                      child: BackButton(
+                        color: Colors.white,
+                        onPressed: () => goBackOr(context, RoutePaths.browse),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
-          body: switch (snapshot.connectionState) {
-            ConnectionState.done when snapshot.hasError => ErrorView(
-              message: friendlyErrorMessage(
-                snapshot.error!,
-                fallback:
-                    'This item could not be loaded. It may no longer be '
-                    'available.',
-              ),
-              onRetry: () => setState(() => _future = _load()),
-            ),
-            ConnectionState.done => _details(data!, theme),
-            _ => const LoadingView(message: 'Loading item...'),
-          },
-          // Sticky Ask / Reserve Now bar once the item is loaded.
+          // Sticky Chat Now / Book Now bar once the item is loaded.
           bottomNavigationBar: data == null
               ? null
               : StickyActionBar(
-                  leading: OutlinedButton.icon(
-                    onPressed: () => context.go(RoutePaths.assistant),
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    label: const Text('Ask'),
+                  // Figma: "Add to Favorites" (outlined) and "Book Now".
+                  leading: SizedBox(
+                    width: (MediaQuery.sizeOf(context).width - 44) / 2,
+                    child: ListenableBuilder(
+                      listenable: FavoritesController.instance,
+                      builder: (context, _) {
+                        final saved = FavoritesController.instance.isFavorite(
+                          widget.itemId,
+                        );
+                        return OutlinedButton(
+                          onPressed: () =>
+                              toggleFavorite(context, widget.itemId),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: CustomerColors.brand,
+                            side: const BorderSide(color: CustomerColors.brand),
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          child: Text(
+                            saved ? 'Saved to Favorites' : 'Add to Favorites',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   action: FilledButton(
                     onPressed: () => _reserve(data),
-                    child: const Text('Reserve Now'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _bookColor,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Book Now'),
                   ),
                 ),
         );
@@ -172,105 +225,107 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     );
   }
 
-  Widget _details(_DetailsData data, ThemeData theme) {
+  Widget _details(_DetailsData data) {
     final item = data.item;
+    const label = TextStyle(
+      color: _labelColor,
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+    );
     return ListView(
+      padding: EdgeInsets.zero,
       children: [
         PhotoCarousel(urls: item.photoUrls, label: item.name),
-        const SizedBox(height: 8),
-
-        // Price and name.
-        SectionCard(
-          margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 12, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                Formatters.peso(item.price),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                'for the 3-day rental (pick-up, event, return)',
-                style: theme.textTheme.bodySmall,
+              // Name with the favorites heart on the right.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: const TextStyle(
+                        color: Color(0xFF173432),
+                        fontSize: 23,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  FavoriteButton(itemId: widget.itemId, itemName: item.name),
+                ],
               ),
               const SizedBox(height: 8),
-              Text(item.name, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text(
-                '${item.type.label} · ${item.ageGroup.label}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Size (each item is one size; shown as a chip like a variation).
-        SectionCard(
-          title: 'Size',
-          margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: Wrap(
-            children: [
-              Chip(
-                label: Text(item.size.isEmpty ? 'One size' : item.size),
-                side: const BorderSide(color: AppColors.maroon, width: 1.5),
-                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-
-        SectionCard(
-          title: 'Inclusions (free accessories)',
-          margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: item.inclusions.isEmpty
-              ? const Text('No accessories are included with this item.')
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Text.rich(
+                TextSpan(
                   children: [
-                    for (final inclusion in item.inclusions)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.check_circle,
-                              size: 20,
-                              color: AppColors.success,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(inclusion)),
-                          ],
-                        ),
+                    TextSpan(
+                      text: Formatters.peso(item.price),
+                      style: const TextStyle(
+                        color: CustomerColors.brand,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
                       ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Accessories come free with the item. Damaged '
-                      'accessories will be charged.',
-                      style: theme.textTheme.bodySmall,
+                    ),
+                    const TextSpan(
+                      text: '  / 3-day rental',
+                      style: TextStyle(color: Color(0xFF857B7D), fontSize: 12),
                     ),
                   ],
                 ),
-        ),
-
-        if (item.description.isNotEmpty)
-          SectionCard(
-            title: 'Description',
-            margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: Text(item.description),
-          ),
-
-        SectionCard(
-          title: 'Availability',
-          margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Tap a free date to reserve it as your event date.'),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${item.type.label} · ${item.ageGroup.label}',
+                style: const TextStyle(color: _mutedColor, fontSize: 13),
+              ),
+              if (item.description.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text('Description', style: label),
+                const SizedBox(height: 4),
+                Text(
+                  item.description,
+                  style: const TextStyle(
+                    color: _mutedColor,
+                    fontSize: 13,
+                    height: 1.6,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              // Each item is one size; shown like the selected size chip.
+              const Text('Available Sizes', style: label),
+              const SizedBox(height: 10),
+              Container(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 44),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E1E1E),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  item.size.isEmpty ? 'One size' : item.size,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _inclusions(item, label),
+              const SizedBox(height: 24),
+              const Text('Availability', style: label),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap a free date to reserve it as your event date.',
+                style: TextStyle(color: _mutedColor, fontSize: 13),
+              ),
               const SizedBox(height: 8),
               AvailabilityCalendar(
                 blockedDays: data.blockedDays,
@@ -284,4 +339,63 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       ],
     );
   }
+
+  /// Cream "Included with your rental" box with a check per accessory.
+  Widget _inclusions(Item item, TextStyle label) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8F3),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Included with your rental', style: label),
+          const SizedBox(height: 12),
+          if (item.inclusions.isEmpty)
+            const Text(
+              'No accessories are included with this item.',
+              style: TextStyle(color: _inkColor, fontSize: 12),
+            )
+          else
+            Wrap(
+              spacing: 24,
+              runSpacing: 12,
+              children: [
+                for (final inclusion in item.inclusions)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.check,
+                        size: 16,
+                        color: AppColors.warningOrange,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        inclusion,
+                        style: const TextStyle(color: _inkColor, fontSize: 12),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          const Text(
+            'Accessories come free with the item. Damaged accessories will '
+            'be charged.',
+            style: TextStyle(color: _mutedColor, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+// Figma Item View colors.
+const Color _bookColor = Color(0xFF751C2D);
+const Color _labelColor = Color(0xFF4D4445);
+const Color _mutedColor = Color(0xFF746B6C);
+const Color _inkColor = Color(0xFF263130);

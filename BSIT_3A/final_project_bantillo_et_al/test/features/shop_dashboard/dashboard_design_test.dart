@@ -1,5 +1,6 @@
 // Staff dashboard design layout checks, no Supabase:
-//   * the gradient hero with greeting, date, "View calendar" and five tiles
+//   * the gradient hero with greeting, date, "View calendar" and the six
+//     tiles (0019 added "Unpaid penalties")
 //     fits a 360 px phone and a 1100 px laptop without overflow
 //   * the BrandSidebar shows the logo, every item, the selected item and
 //     the account footer, and a tap selects the item
@@ -54,8 +55,10 @@ void main() {
 
       expect(find.text('Hi, Pearl Batumbakal'), findsOneWidget);
       expect(find.text('Today is Nov 24, 2026'), findsOneWidget);
-      expect(find.byType(DashboardSummaryTile), findsNWidgets(5));
-      expect(find.text('0'), findsNWidgets(5));
+      // 0019: six tiles (Unpaid penalties was added).
+      final tiles = DashboardSection.values.length;
+      expect(find.byType(DashboardSummaryTile), findsNWidgets(tiles));
+      expect(find.text('0'), findsNWidgets(tiles));
       expect(tester.takeException(), isNull); // no overflow
 
       await tester.tap(find.text('View calendar'));

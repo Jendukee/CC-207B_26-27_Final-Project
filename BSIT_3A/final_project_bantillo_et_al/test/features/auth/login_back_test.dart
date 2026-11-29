@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in to reserve this item'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
     expect(find.text('Reserve Now'), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     final router = await _pump(tester, RoutePaths.login);
     expect(router.canPop(), isFalse);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
     expect(find.text('Browse page'), findsOneWidget);

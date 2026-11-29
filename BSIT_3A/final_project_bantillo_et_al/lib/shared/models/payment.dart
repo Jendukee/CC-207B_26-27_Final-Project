@@ -12,7 +12,11 @@ enum PaymentKind {
   down('down', 'Down payment'),
 
   /// Remaining balance (usually at pickup).
-  balance('balance', 'Balance');
+  balance('balance', 'Balance'),
+
+  /// Return penalty (late fee / damage charge, 0019). Adds to
+  /// bookings.penalty_paid, never to amount_paid.
+  penalty('penalty', 'Penalty');
 
   const PaymentKind(this.dbValue, this.label);
 
@@ -64,7 +68,7 @@ class Payment {
   /// Amount in pesos.
   final double amount;
 
-  /// Full, down or balance.
+  /// Full, down, balance or penalty.
   final PaymentKind kind;
 
   /// How it was paid, e.g. "cash", "gcash", "bank".

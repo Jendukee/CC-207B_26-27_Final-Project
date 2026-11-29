@@ -1,5 +1,5 @@
-// Search field, status chips and event-date filter shown above the staff
-// bookings list. It only reports changes through callbacks; the list
+// Search field, status chips (plus "Penalty due", 0019) and event-date
+// filter shown above the staff bookings list. It only reports changes through callbacks; the list
 // screen owns the filter and reloads the data.
 //
 // OWNER: Member 3.
@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking_filter.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
@@ -109,6 +110,10 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
             onSubmitted: _submitSearch,
             decoration: InputDecoration(
               labelText: 'Search reference no. or customer name',
+              floatingLabelBehavior: FloatingLabelBehavior.never,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _search,
@@ -130,18 +135,30 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
+              // The chips pick ONE of: All, a status, or "Penalty due"
+              // (0019), so a status chip also turns the penalty filter off.
               _chip(
                 label: 'All',
-                selected: filter.status == null,
-                onSelected: () =>
-                    widget.onChanged(filter.copyWith(clearStatus: true)),
+                selected: filter.status == null && !filter.penaltyDue,
+                onSelected: () => widget.onChanged(
+                  filter.copyWith(clearStatus: true, penaltyDue: false),
+                ),
+              ),
+              // 0019: returned bookings that still owe a return penalty.
+              _chip(
+                label: 'Penalty due',
+                selected: filter.penaltyDue,
+                onSelected: () => widget.onChanged(
+                  filter.copyWith(clearStatus: true, penaltyDue: true),
+                ),
               ),
               for (final status in BookingStatus.values)
                 _chip(
                   label: status.label,
-                  selected: filter.status == status,
-                  onSelected: () =>
-                      widget.onChanged(filter.copyWith(status: status)),
+                  selected: filter.status == status && !filter.penaltyDue,
+                  onSelected: () => widget.onChanged(
+                    filter.copyWith(status: status, penaltyDue: false),
+                  ),
                 ),
             ],
           ),
@@ -155,11 +172,17 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
               Flexible(
                 child: OutlinedButton.icon(
                   onPressed: _pickDates,
-                  icon: const Icon(Icons.date_range),
+                  // Figma "Filter by date": a pink-bordered pill.
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.maroon,
+                    side: const BorderSide(color: Color(0xFFE2B9C1)),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.date_range, size: 18),
                   label: Text(
                     filter.hasDateRange
                         ? Formatters.dateRange(filter.from!, filter.to!)
-                        : 'Any event date',
+                        : 'Filter by date',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -178,18 +201,43 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
     );
   }
 
-  /// One status chip.
+  /// One status tab (Figma: text with a maroon underline when chosen, so
+  /// the choice is not shown by color alone).
   Widget _chip({
     required String label,
     required bool selected,
     required VoidCallback onSelected,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onSelected(),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onSelected,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? AppColors.maroon : AppColors.inkDark,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  width: 18,
+                  height: 2,
+                  color: selected ? AppColors.maroon : Colors.transparent,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

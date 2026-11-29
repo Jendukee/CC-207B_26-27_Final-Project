@@ -1,11 +1,13 @@
 // The signed-in customer's own bookings: list, details and cancel.
 // Tables/RPCs: bookings, booking_items, payments (read, own rows only via
-// RLS), cancel_my_booking (RPC).
+// RLS), checklists (dates and, since 0019, the return charges; never the
+// photos), cancel_my_booking (RPC).
 //
 // OWNER: Member 2.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:orange150_rental/features/my_bookings/models/booking_details.dart';
 import 'package:orange150_rental/features/my_bookings/models/my_booking.dart';
 import 'package:orange150_rental/shared/models/payment.dart';
 
@@ -60,6 +62,22 @@ class MyBookingsService {
       for (final row in rows)
         row['kind'] as String: DateTime.parse(row['created_at'] as String),
     };
+  }
+
+  /// Return penalties (0019): the return checklist's late fee, damage
+  /// charge and damage notes, or null when there is no return checklist.
+  /// Only these columns are read: the staff-only checklist photos are
+  /// never fetched on the customer side.
+  Future<ReturnCharges?> returnCharges(String bookingId) async {
+    final row = await _client
+        .from('checklists')
+        .select('late_fee, damage_charge, damage_notes')
+        .eq('booking_id', bookingId)
+        .eq('kind', 'return')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? null : ReturnCharges.fromMap(row);
   }
 
   /// Cancels a PENDING booking (RPC cancel_my_booking; since 0013 the

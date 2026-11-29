@@ -23,6 +23,13 @@
 // Shop settings (0016): the return checklist's late fee uses the owner's
 // late fee per day (ShopSettingsService) instead of a fixed ₱200.
 //
+// Return penalties (0019): the single Penalty field became two money
+// fields, "Late fee" (pre-filled from the late fee rule, editable, with
+// the explanation under it) and "Damage charge" (starts at 0). The sticky
+// bar shows the live "Total penalty". A damage charge above 0 makes the
+// damage notes required. save_checklist stores both parts and sets the
+// booking's penalty_total.
+//
 // OWNER: Member 3.
 
 import 'package:flutter/material.dart';
@@ -49,6 +56,7 @@ import 'package:orange150_rental/features/checklist/widgets/checklist_notice.dar
 import 'package:orange150_rental/features/checklist/widgets/inclusion_checklist.dart';
 import 'package:orange150_rental/features/checklist/widgets/photo_picker_grid.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
+import 'package:orange150_rental/core/widgets/staff_form.dart';
 
 /// Release or return checklist for one booking.
 class ChecklistScreen extends StatefulWidget {
@@ -81,10 +89,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _conditionNotes = TextEditingController();
   final TextEditingController _damageNotes = TextEditingController();
-  final TextEditingController _penalty = TextEditingController(text: '0');
+  // Return penalties (0019): two fields instead of one Penalty field.
+  final TextEditingController _lateFee = TextEditingController(text: '0');
+  final TextEditingController _damageCharge = TextEditingController(text: '0');
 
-  /// True once the late fee was put in the penalty field (Phase 3).
+  /// True once the late fee was put in the late fee field (Phase 3).
   bool _penaltyPrefilled = false;
+
+  /// Late fee + damage charge, for the sticky bar (0019).
+  double get _totalPenalty => ChecklistRules.totalPenalty(
+    lateFee: ChecklistRules.parsePenalty(_lateFee.text),
+    damageCharge: ChecklistRules.parsePenalty(_damageCharge.text),
+  );
 
   /// Shop settings (0016): the late fee per day set by the owner (the
   /// shop_contact / rental_terms default ₱200 if the settings cannot load).
@@ -121,7 +137,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   void dispose() {
     _conditionNotes.dispose();
     _damageNotes.dispose();
-    _penalty.dispose();
+    _lateFee.dispose();
+    _damageCharge.dispose();
     super.dispose();
   }
 
@@ -155,10 +172,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         _lateFeePerDay = settings.lateFeePerDay;
         // Phase 3: pre-fill the late fee ONCE (the shop's fee per day after
         // the return date, from shop settings; was a fixed ₱200). Staff may
-        // still edit it; a reload keeps their edit.
+        // still edit it; a reload keeps their edit. 0019: into the Late fee
+        // field (the damage charge starts at 0).
         if (!_isRelease && !_penaltyPrefilled) {
           _penaltyPrefilled = true;
-          _penalty.text = ChecklistRules.penaltyText(
+          _lateFee.text = ChecklistRules.penaltyText(
             ChecklistRules.lateFee(
               returnDate: booking.booking.returnDate,
               returnedOn: DateTime.now(),
@@ -294,9 +312,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         conditionNotes: _conditionNotes.text.trim(),
         photoPaths: [for (final p in _photos) p.storagePath!],
         damageNotes: _isRelease ? null : _damageNotes.text.trim(),
-        penaltyAmount: _isRelease
+        // 0019: the two parts separately (0 on release).
+        lateFee: _isRelease ? 0 : ChecklistRules.parsePenalty(_lateFee.text),
+        damageCharge: _isRelease
             ? 0
-            : ChecklistRules.parsePenalty(_penalty.text),
+            : ChecklistRules.parsePenalty(_damageCharge.text),
       );
       if (!mounted) return;
 
@@ -332,18 +352,21 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Shop-side redesign: light grey page under the white cards (H4).
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      // Customer redesign 2: shared header with the Orange 150 mark (H4).
-      appBar: BrandAppBar(
-        // Staff header: dark maroon, as on the Dashboard.
-        backgroundColor: AppColors.maroonDeep,
-        showLogo: false, // no hanger mark on staff headers
-        title: _isRelease ? 'Release Checklist' : 'Return Checklist',
+    return Theme(
+      data: staffFormTheme(Theme.of(context)),
+      child: Scaffold(
+        // Shop-side redesign: light grey page under the white cards (H4).
+        backgroundColor: AppColors.blush, // staff page color (Figma)
+        // Customer redesign 2: shared header with the Orange 150 mark (H4).
+        appBar: BrandAppBar(
+          // Staff header: dark maroon, as on the Dashboard.
+          backgroundColor: AppColors.maroonDeep,
+          showLogo: false, // no hanger mark on staff headers
+          title: _isRelease ? 'Release Checklist' : 'Return Checklist',
+        ),
+        body: _buildBody(),
+        bottomNavigationBar: _bottomBar(),
       ),
-      body: _buildBody(),
-      bottomNavigationBar: _bottomBar(),
     );
   }
 
@@ -521,8 +544,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  /// Return only: damage notes and penalty.
+  /// Return only: damage notes, late fee and damage charge (0019).
   Widget _returnCard() {
+    final damageCharge = ChecklistRules.parsePenalty(_damageCharge.text);
     return _card(
       title: 'Damage and penalty',
       icon: Icons.report_outlined,
@@ -532,32 +556,29 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           enabled: !_saving,
           maxLines: 3,
           maxLength: 1000,
-          decoration: const InputDecoration(
-            labelText: 'Damage notes (optional)',
+          // 0019: re-check while typing once a charge is set.
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          decoration: InputDecoration(
+            // Required once a damage charge is entered (0019).
+            labelText: damageCharge > 0
+                ? 'Damage notes *'
+                : 'Damage notes (optional)',
             hintText: 'e.g. Gloves not returned, wine stain on skirt',
+          ),
+          validator: (value) => ChecklistRules.validateDamageNotes(
+            value,
+            damageCharge: ChecklistRules.parsePenalty(_damageCharge.text),
           ),
         ),
         const SizedBox(height: 8),
-        TextFormField(
-          controller: _penalty,
-          enabled: !_saving,
-          // Phase 2: rebuild so the bottom bar's penalty follows the field.
-          onChanged: (_) => setState(() {}),
-          // UI audit #16: digits and one decimal point (max 2 decimals).
-          inputFormatters: Validators.moneyFormatters,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          decoration: const InputDecoration(
-            labelText: 'Penalty',
-            prefixText: '₱ ',
-            // Phase 3: the field starts with the late fee; staff add any
-            // damage charge or change it.
-            helperText: 'Starts with the late fee. Add any damage charge.',
-            helperMaxLines: 2,
-          ),
-          validator: ChecklistRules.validatePenalty,
+        // 0019: the late fee on its own, pre-filled from the late fee rule.
+        _moneyField(
+          controller: _lateFee,
+          label: 'Late fee',
+          validator: ChecklistRules.validateLateFee,
         ),
-        // Phase 3: how the pre-filled late fee was worked out.
+        // Phase 3: how the pre-filled late fee was worked out (under the
+        // Late fee field since 0019).
         if (_booking != null) ...[
           const SizedBox(height: 8),
           Row(
@@ -578,7 +599,41 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             ],
           ),
         ],
+        const SizedBox(height: 16),
+        // 0019: damage or missing accessories, starts at 0.
+        _moneyField(
+          controller: _damageCharge,
+          label: 'Damage charge',
+          helper: ChecklistRules.damageChargeHelper,
+          validator: ChecklistRules.validateDamageCharge,
+        ),
       ],
+    );
+  }
+
+  /// A ₱ money field (late fee / damage charge, 0019). Rebuilds on every
+  /// change so the sticky bar's total and the damage notes rule follow.
+  Widget _moneyField({
+    required TextEditingController controller,
+    required String label,
+    required FormFieldValidator<String> validator,
+    String? helper,
+  }) {
+    return TextFormField(
+      controller: controller,
+      enabled: !_saving,
+      onChanged: (_) => setState(() {}),
+      // UI audit #16: digits and one decimal point (max 2 decimals).
+      inputFormatters: Validators.moneyFormatters,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixText: '₱ ',
+        helperText: helper,
+        helperMaxLines: 2,
+      ),
+      validator: validator,
     );
   }
 
@@ -642,9 +697,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     // like Record payment and the customer checkout (H1, H4): the balance
     // still owed at release, or the penalty being charged at return.
     final theme = Theme.of(context);
-    final amount = _isRelease
-        ? booking.booking.balance
-        : ChecklistRules.parsePenalty(_penalty.text);
+    // 0019: on return, the live total of the late fee and damage charge.
+    final amount = _isRelease ? booking.booking.balance : _totalPenalty;
     return StickyActionBar(
       message: _saving ? _progress : blockedReason,
       leading: Column(
@@ -652,7 +706,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isRelease ? 'Balance' : 'Penalty',
+            _isRelease ? 'Balance' : 'Total penalty', // 0019 wording
             style: theme.textTheme.bodySmall,
           ),
           Text(

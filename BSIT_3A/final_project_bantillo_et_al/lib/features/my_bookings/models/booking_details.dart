@@ -7,6 +7,10 @@
 //   Picked up  the release checklist was saved
 //   Returned   the return checklist was saved
 //
+// Return penalties (0019): [ReturnCharges], the late fee, damage charge
+// and damage notes from the return checklist, for the "Return charges"
+// card.
+//
 // OWNER: Member 2.
 
 import 'package:orange150_rental/features/my_bookings/models/my_booking.dart';
@@ -30,11 +34,39 @@ class TimelineStep {
   bool get done => date != null;
 }
 
+/// Return penalties (0019): what the shop charged when the items came
+/// back (from the return checklist; no photos).
+class ReturnCharges {
+  /// Creates the charges.
+  const ReturnCharges({
+    this.lateFee = 0,
+    this.damageCharge = 0,
+    this.damageNotes,
+  });
+
+  /// Builds it from `checklists(late_fee, damage_charge, damage_notes)`.
+  factory ReturnCharges.fromMap(Map<String, dynamic> map) => ReturnCharges(
+    lateFee: (map['late_fee'] as num? ?? 0).toDouble(),
+    damageCharge: (map['damage_charge'] as num? ?? 0).toDouble(),
+    damageNotes: (map['damage_notes'] as String?)?.trim(),
+  );
+
+  /// Fee for returning late.
+  final double lateFee;
+
+  /// Cost of damage or missing accessories.
+  final double damageCharge;
+
+  /// What staff wrote about the damage (null or empty when none).
+  final String? damageNotes;
+}
+
 class BookingDetails {
   const BookingDetails({
     required this.myBooking,
     required this.payments,
     this.checklistDates = const {},
+    this.returnCharges,
   });
 
   final MyBooking myBooking;
@@ -42,6 +74,22 @@ class BookingDetails {
 
   /// 'release' / 'return' -> when that checklist was saved.
   final Map<String, DateTime> checklistDates;
+
+  /// The return checklist's charges (0019), or null before the return.
+  final ReturnCharges? returnCharges;
+
+  /// True when the "Return charges" card is shown (0019).
+  bool get showReturnCharges => booking.penaltyTotal > 0;
+
+  /// Damage notes for customers (0019): staff notes as written, or a
+  /// plain line when there are none.
+  String get damageNotesText {
+    final notes = (returnCharges?.damageNotes ?? '').trim();
+    if (notes.isNotEmpty) return notes;
+    return (returnCharges?.damageCharge ?? 0) > 0
+        ? 'Ask the shop about the damage charge.'
+        : 'No damage was found.';
+  }
 
   Booking get booking => myBooking.booking;
   List<Item> get items => myBooking.items;

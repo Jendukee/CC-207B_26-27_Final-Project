@@ -39,7 +39,7 @@ class CalendarFilter {
   /// Creates a filter; the default shows everything.
   const CalendarFilter({this.type, this.itemId});
 
-  /// Only gowns or only suits; null for both.
+  /// Only one type group (Gowns, Dress or Suit); null for all.
   final ItemType? type;
 
   /// Only bookings that include this item; null for any item.
@@ -107,7 +107,8 @@ abstract final class CalendarRules {
       return booking.items.any((i) => i.id == filter.itemId);
     }
     if (filter.type != null) {
-      return booking.items.any((i) => i.type == filter.type);
+      // The whole group: Gowns = gown + long gown, Suit = suit + bearer.
+      return booking.items.any((i) => i.type.tab == filter.type!.tab);
     }
     return true;
   }

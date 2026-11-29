@@ -9,6 +9,9 @@
 // Customer redesign 2: [checklistDates] (when the release / return
 // checklist was saved) for the status timeline on the details screen.
 //
+// Return penalties (0019): [returnCharges], the return checklist's late
+// fee, damage charge and damage notes, for the "Penalty" card.
+//
 // OWNER: Member 3.
 
 import 'package:orange150_rental/shared/models/booking.dart';
@@ -67,6 +70,33 @@ class ShopBookingItem {
   final String? photoUrl;
 }
 
+/// Return penalties (0019): what the return checklist charged.
+class ReturnCharges {
+  /// Creates the breakdown.
+  const ReturnCharges({
+    this.lateFee = 0,
+    this.damageCharge = 0,
+    this.damageNotes,
+  });
+
+  /// Builds it from a `checklists(kind, late_fee, damage_charge,
+  /// damage_notes)` row of kind 'return'.
+  factory ReturnCharges.fromMap(Map<String, dynamic> map) => ReturnCharges(
+    lateFee: (map['late_fee'] as num? ?? 0).toDouble(),
+    damageCharge: (map['damage_charge'] as num? ?? 0).toDouble(),
+    damageNotes: (map['damage_notes'] as String?)?.trim(),
+  );
+
+  /// checklists.late_fee
+  final double lateFee;
+
+  /// checklists.damage_charge
+  final double damageCharge;
+
+  /// checklists.damage_notes (null or empty when none).
+  final String? damageNotes;
+}
+
 /// A booking with its customer, items and payments.
 class ShopBooking {
   /// Creates a staff booking.
@@ -77,6 +107,7 @@ class ShopBooking {
     this.items = const [],
     this.payments = const [],
     this.checklistDates = const {},
+    this.returnCharges,
   });
 
   /// Builds it from a `bookings` row with embedded `customer`,
@@ -106,8 +137,17 @@ class ShopBooking {
           if (row['created_at'] != null)
             row['kind'] as String: DateTime.parse(row['created_at'] as String),
       },
+      // 0019: the return checklist's charges (details query only).
+      returnCharges: [
+        for (final row in checklistRows.cast<Map<String, dynamic>>())
+          if (row['kind'] == 'return') ReturnCharges.fromMap(row),
+      ].firstOrNull,
     );
   }
+
+  /// The return checklist's late fee / damage charge / notes, or null
+  /// (no return checklist yet, or the list query).
+  final ReturnCharges? returnCharges;
 
   /// The bookings row.
   final Booking booking;

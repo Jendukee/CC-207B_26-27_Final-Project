@@ -17,7 +17,14 @@ import 'package:orange150_rental/features/catalog/services/favorites_controller.
 /// Heart button that opens Favorites.
 class FavoritesShortcut extends StatelessWidget {
   /// Creates the button. [controller] defaults to the app's.
-  const FavoritesShortcut({super.key, this.controller});
+  const FavoritesShortcut({
+    super.key,
+    this.controller,
+    this.color = AppColors.maroon,
+  });
+
+  /// Heart color (white on the red Browse header).
+  final Color color;
 
   /// For tests; null uses [FavoritesController.instance].
   final FavoritesController? controller;
@@ -43,7 +50,7 @@ class FavoritesShortcut extends StatelessWidget {
               backgroundColor: AppColors.gold,
               textColor: AppColors.textPrimary,
               label: Text(count > 99 ? '99+' : '$count'),
-              child: const Icon(Icons.favorite_border, color: AppColors.maroon),
+              child: Icon(Icons.favorite_border, color: color),
             ),
           ),
         );

@@ -23,9 +23,13 @@ class ReservationStepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+    // Figma "Book Now": cream band, maroon numbered circles for reached
+    // steps, white circles with a grey border for the rest.
+    const reached = Color(0xFF810002);
+    const pending = Color(0xFF6F6466);
+    return Container(
+      color: const Color(0xFFFAF8F3),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
       child: Semantics(
         label: 'Step $step of ${labels.length}: ${labels[step - 1]}',
         excludeSemantics: true,
@@ -35,24 +39,44 @@ class ReservationStepIndicator extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    CircleAvatar(
-                      radius: 14,
-                      backgroundColor: index <= step
-                          ? colorScheme.primary
-                          : colorScheme.surfaceContainerHighest,
-                      foregroundColor: index <= step
-                          ? colorScheme.onPrimary
-                          : colorScheme.onSurfaceVariant,
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: index <= step ? reached : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: index <= step
+                              ? reached
+                              : const Color(0xFFD8D0C7),
+                        ),
+                      ),
                       // Finished steps show a tick, not just a color.
                       child: index < step
-                          ? const Icon(Icons.check, size: 16)
-                          : Text('$index'),
+                          ? const Icon(
+                              Icons.check,
+                              size: 18,
+                              color: Colors.white,
+                            )
+                          : Text(
+                              '$index',
+                              style: TextStyle(
+                                color: index <= step ? Colors.white : pending,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       labels[index - 1],
-                      style: Theme.of(context).textTheme.labelSmall,
                       textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: index <= step ? reached : pending,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),

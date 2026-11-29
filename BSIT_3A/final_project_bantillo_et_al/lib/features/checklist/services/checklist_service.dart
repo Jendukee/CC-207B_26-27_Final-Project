@@ -8,6 +8,8 @@
 //   checklist AND changes the status in one transaction:
 //     release -> rented_out (balance must be paid)
 //     return  -> returned   (items -> cleaning_repair)
+//   Since 0019 a return passes the late fee and the damage charge
+//   separately (they become bookings.penalty_total).
 //
 // OWNER: Member 3.
 
@@ -98,7 +100,10 @@ class ChecklistService {
     String? conditionNotes,
     List<String> photoPaths = const [],
     String? damageNotes,
-    double penaltyAmount = 0,
+    // Return penalties (0019): sent separately; the database stores both,
+    // their total as penalty_amount, and sets bookings.penalty_total.
+    double lateFee = 0,
+    double damageCharge = 0,
   }) async {
     try {
       final row = await _db.rpc<Map<String, dynamic>>(
@@ -110,7 +115,8 @@ class ChecklistService {
           'p_condition_notes': conditionNotes,
           'p_photo_paths': photoPaths,
           'p_damage_notes': damageNotes,
-          'p_penalty_amount': penaltyAmount,
+          'p_late_fee': lateFee,
+          'p_damage_charge': damageCharge,
         },
       );
       return Booking.fromMap(row);
@@ -154,8 +160,10 @@ class ChecklistService {
             'Sign in with a staff account.';
       }
       if (code == 'PGRST202') {
+        // 0019 replaced save_checklist (late fee + damage charge).
         return 'Checklists are not set up in the database yet. '
-            'Run 0003_checklist.sql in the Supabase SQL editor.';
+            'Run 0003_checklist.sql and 0019_return_penalties.sql in the '
+            'Supabase SQL editor.';
       }
       return 'The server could not complete this request. Please try again.';
     }

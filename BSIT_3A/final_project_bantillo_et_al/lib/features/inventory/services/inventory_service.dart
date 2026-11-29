@@ -73,8 +73,9 @@ class InventoryService {
     final extension = extensionStart > 0
         ? fileNameOnly.substring(extensionStart + 1).toLowerCase()
         : '';
-    final safeExtension =
-        RegExp(r'^[a-z0-9]{1,10}$').hasMatch(extension) ? extension : '';
+    final safeExtension = RegExp(r'^[a-z0-9]{1,10}$').hasMatch(extension)
+        ? extension
+        : '';
 
     final random = Random.secure();
     final uniqueName = List<int>.generate(
@@ -82,11 +83,14 @@ class InventoryService {
       (_) => random.nextInt(256),
       growable: false,
     ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-    final objectName =
-        safeExtension.isEmpty ? uniqueName : '$uniqueName.$safeExtension';
+    final objectName = safeExtension.isEmpty
+        ? uniqueName
+        : '$uniqueName.$safeExtension';
     final storagePath = '$itemId/$objectName';
 
-    await SupabaseService.client.storage.from('item-photos').uploadBinary(
+    await SupabaseService.client.storage
+        .from('item-photos')
+        .uploadBinary(
           storagePath,
           bytes,
           fileOptions: FileOptions(
@@ -101,12 +105,12 @@ class InventoryService {
   }
 
   static String _contentTypeFor(String extension) => switch (extension) {
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'gif' => 'image/gif',
-        'webp' => 'image/webp',
-        'heic' => 'image/heic',
-        'heif' => 'image/heif',
-        _ => 'application/octet-stream',
-      };
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'png' => 'image/png',
+    'gif' => 'image/gif',
+    'webp' => 'image/webp',
+    'heic' => 'image/heic',
+    'heif' => 'image/heif',
+    _ => 'application/octet-stream',
+  };
 }

@@ -27,6 +27,7 @@ import 'package:orange150_rental/features/catalog/services/favorites_controller.
 import 'package:orange150_rental/features/catalog/widgets/product_card.dart';
 import 'package:orange150_rental/features/catalog/widgets/product_grid_skeleton.dart';
 import 'package:orange150_rental/shared/models/item.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// The customer's saved items.
 class FavoritesScreen extends StatefulWidget {
@@ -67,7 +68,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: const BrandAppBar(title: 'Favorites'),
+      appBar: const BrandAppBar(
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
+        title: 'Favorites',
+      ),
       // Rebuilds on sign in / out (the controller follows the session), so
       // a guest who signs in from here sees their list without reopening.
       body: ListenableBuilder(

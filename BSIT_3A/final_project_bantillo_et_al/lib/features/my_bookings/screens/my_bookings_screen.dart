@@ -21,6 +21,7 @@ import 'package:orange150_rental/features/my_bookings/models/my_booking.dart';
 import 'package:orange150_rental/features/my_bookings/services/my_bookings_service.dart';
 import 'package:orange150_rental/features/my_bookings/widgets/booking_card.dart';
 import 'package:orange150_rental/shared/models/customer_booking_tab.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({
@@ -104,25 +105,39 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      backgroundColor: const Color(0xFFF2F0F0),
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
+        backgroundColor: CustomerColors.header,
+        showLogo: false,
+        titleTextStyle: CustomerColors.headerTitle,
         title: 'My Bookings',
-        bottom: TabBar(
-          controller: _tabs,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          // White on the maroon app bar; the selected tab is also bold
-          // and underlined, so it is not shown by color alone.
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-          indicatorColor: Colors.white,
-          tabs: [
-            for (final tab in CustomerBookingTab.values) Tab(text: tab.label),
-          ],
+        // Figma: the tabs sit on a white band under the red header; the
+        // selected tab is bold with a red underline (not color alone).
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(kTextTabBarHeight),
+          child: ColoredBox(
+            color: Colors.white,
+            child: TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              labelColor: const Color(0xFF191718),
+              unselectedLabelColor: const Color(0xFF4D4445),
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+              unselectedLabelStyle: const TextStyle(fontSize: 13),
+              indicatorColor: CustomerColors.brand,
+              dividerColor: CustomerColors.border,
+              tabs: [
+                for (final tab in CustomerBookingTab.values)
+                  Tab(text: tab.label),
+              ],
+            ),
+          ),
         ),
       ),
       body: FutureBuilder<List<MyBooking>>(
@@ -178,7 +193,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
             )
           : ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 16),
+              padding: const EdgeInsets.only(bottom: 16),
               itemCount: bookings.length,
               itemBuilder: (context, i) => BookingCard(
                 myBooking: bookings[i],

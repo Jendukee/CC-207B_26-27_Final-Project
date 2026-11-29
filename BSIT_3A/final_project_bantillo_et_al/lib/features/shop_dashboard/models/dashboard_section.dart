@@ -1,5 +1,6 @@
-// The five dashboard sections and the pure date logic behind them (no
-// Supabase, no widgets) so it can be unit tested.
+// The dashboard sections and the pure date logic behind them (no
+// Supabase, no widgets) so it can be unit tested. Return penalties (0019)
+// added a sixth: "Unpaid penalties" (returned, penalty still owed).
 //
 // Each section knows:
 //   * its title, icon and empty message
@@ -55,6 +56,13 @@ enum DashboardSection {
     'New requests since yesterday',
     Icons.fiber_new_outlined,
     'No new requests',
+  ),
+
+  /// Return penalties (0019): returned, penalty_total > penalty_paid.
+  unpaidPenalties(
+    'Unpaid penalties',
+    Icons.report_outlined,
+    'No unpaid penalties',
   );
 
   const DashboardSection(this.title, this.icon, this.emptyMessage);
@@ -69,7 +77,10 @@ enum DashboardSection {
   final String emptyMessage;
 
   /// True for sections that need attention (shown with a warning color).
-  bool get isAlert => this == overdueReturns || this == expiringSoon;
+  bool get isAlert =>
+      this == overdueReturns ||
+      this == expiringSoon ||
+      this == unpaidPenalties; // 0019: money still owed
 }
 
 /// Date helpers. Every function takes `now` so tests can fix the time.
@@ -114,6 +125,9 @@ abstract final class DashboardDates {
         return createdAt == null
             ? 'Event ${Formatters.date(booking.eventDate)}'
             : 'Requested ${Formatters.dateTime(createdAt)}';
+      case DashboardSection.unpaidPenalties:
+        // 0019: the penalty still owed.
+        return 'Penalty due ${Formatters.peso(booking.penaltyDue)}';
     }
   }
 
@@ -144,6 +158,9 @@ abstract final class DashboardDates {
       // newest first.
       DashboardSection.expiringSoon ||
       DashboardSection.newRequests => {'status': 'pending'},
+      // 0019: the bookings list's "Penalty due" filter (?penalty=due, see
+      // shop_bookings' ShopBookingFilter; linked by path, no import).
+      DashboardSection.unpaidPenalties => {'penalty': 'due'},
     };
     return Uri(
       path: RoutePaths.shopBookings,

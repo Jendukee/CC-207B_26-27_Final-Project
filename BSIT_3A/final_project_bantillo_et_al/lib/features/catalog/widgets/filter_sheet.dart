@@ -85,8 +85,8 @@ class _FilterSheetState extends State<_FilterSheet> {
               children: [
                 _group<ItemType>(
                   title: 'Type',
-                  options: ItemType.values,
-                  labelOf: (t) => t.label,
+                  options: ItemType.tabs,
+                  labelOf: (t) => t.tabLabel,
                   selected: _draft.type,
                   onChanged: (t) => setState(
                     () => _draft = t == null

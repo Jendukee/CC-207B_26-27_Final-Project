@@ -4,11 +4,14 @@
 // SessionController.isReady, then redirects guests/customers to Browse
 // and staff/owners to Dashboard (or to the `from` link they opened).
 //
+// Figma "Launching page": white page, logo, red title and tagline.
+//
 // OWNER: team lead.
 
 import 'package:flutter/material.dart';
 
-import 'package:orange150_rental/core/theme/app_colors.dart';
+import 'package:orange150_rental/core/theme/customer_colors.dart';
+import 'package:orange150_rental/features/auth/widgets/logo_image.dart';
 
 /// Branded loading screen.
 class SplashScreen extends StatelessWidget {
@@ -17,32 +20,29 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.maroon,
+      backgroundColor: Colors.white,
       body: Center(
         child: Semantics(
           label: 'Orange 150 is loading',
-          child: Column(
+          child: const Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.checkroom, size: 72, color: AppColors.gold),
-              const SizedBox(height: 16),
+              LogoImage(),
+              SizedBox(height: 36),
               Text(
                 'Orange 150',
-                style: textTheme.headlineMedium?.copyWith(
-                  color: AppColors.onMaroon,
-                  fontWeight: FontWeight.w700,
+                style: TextStyle(
+                  color: CustomerColors.launchTitle,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 8),
               Text(
                 'Gown & Suit Rentals',
-                style:
-                    textTheme.titleMedium?.copyWith(color: AppColors.onMaroon),
+                style: TextStyle(color: CustomerColors.brand, fontSize: 18),
               ),
-              const SizedBox(height: 32),
-              const CircularProgressIndicator(color: AppColors.gold),
             ],
           ),
         ),
