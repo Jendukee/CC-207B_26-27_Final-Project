@@ -1,27 +1,25 @@
-// Reservation checkout: ONE checkout-style page instead of separate step
-// screens (customer redesign, Phase 1). Opened from Item details with the
-// chosen event date: /reserve/:itemId/checkout?date=yyyy-MM-dd
+// Reservation checkout (Figma "Checkout"), opened from the Book Now sheet
+// with the chosen event date: /reserve/:itemId/checkout?date=yyyy-MM-dd
 //
-//   Card 1 Contact details  full name, mobile (pre-filled from Profile,
-//                           saved back to it), address (pre-filled from
-//                           profiles.address; saved to the profile only
-//                           if "Save this address to my profile" is ticked)
-//   Card 2 Item             photo, name, size, price
-//   Card 3 Rental schedule  pick-up / event / return, optional preferred
-//                           fitting date
-//   Card 4 Measurements     optional, pre-filled, collapsible
-//   Card 5 Payment option   50% reservation fee or full payment (radio
-//                           cards with amounts) and Cash / GCash / Bank
-//   Card 6 Rental agreement the e-contract from the shop's paper form
-//                           (Phase 2, RentalAgreementCard): read-only form,
-//                           accessories, terms and the optional fields
-//   Card 7 Sign and submit  LAST card (customer redesign 2): the typed
-//                           signature, the agreement checkbox and the
-//                           signing time, right above the sticky bar, so
-//                           everything is read before signing (H6, H5)
-//   Sticky bar              "Total ₱X · Pay now ₱Y" + "Submit request",
-//                           disabled with a reason until the agreement is
-//                           signed; tapping the reason scrolls to Card 7
+// White header "Checkout" with a close X, the Date / Checkout / Review
+// steps, then compact cards:
+//   Contact details   name, mobile, address; "Edit" opens a modal (full
+//                     name, mobile, address, save address to profile)
+//   Item              photo, name, size, price
+//   Rental Schedule   pick-up / event / return; "Change" goes back
+//   Fitting date      optional; "Choose date"
+//   Measurements      optional; "Edit Fitting" opens a modal (sizes, notes,
+//                     consent)
+//   Payment Option    50% reservation fee or full payment, and Cash /
+//                     GCash / Bank Transfer
+//   Rental Agreement  "View Rental Agreement" opens a modal with the
+//                     e-contract (RentalAgreementCard) and the typed
+//                     typed signature (SignAndSubmitFields)
+//   Additional Information  the note to the shop
+//   Sticky bar        "Total ₱X · Pay now ₱Y" + "Submit request", disabled
+//                     with a reason until the agreement is signed; the
+//                     reason opens the agreement
+// Missing contact details or a bad measurement open their modal on submit.
 //
 // Submitting calls create_reservation (0011), which stores the address,
 // Facebook account, fitting date, note, payment method, typed signature
@@ -39,11 +37,9 @@ import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
 import 'package:orange150_rental/core/widgets/phone_form_field.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
 import 'package:orange150_rental/features/reservation/models/agreement_form.dart';
 import 'package:orange150_rental/features/reservation/services/reservation_service.dart';
@@ -53,7 +49,6 @@ import 'package:orange150_rental/features/reservation/widgets/reservation_step_i
 import 'package:orange150_rental/shared/models/booking.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 import 'package:orange150_rental/shared/models/payment_plan.dart';
-import 'package:orange150_rental/core/theme/customer_colors.dart';
 
 /// Everything the checkout needs, loaded together.
 class _CheckoutData {
@@ -105,11 +100,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   };
 
   final ReservationService _service = ReservationService();
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late Future<_CheckoutData> _future;
-
-  /// The "Sign and submit" card, scrolled to from the sticky bar.
-  final GlobalKey _signCardKey = GlobalKey(debugLabel: 'signAndSubmit');
 
   // Card 1.
   final TextEditingController _name = TextEditingController();
@@ -140,7 +131,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _shoeSize = TextEditingController();
   final TextEditingController _sleevesSize = TextEditingController();
   final TextEditingController _signature = TextEditingController();
-  bool _agreed = false;
 
   /// When the signature became valid (shown as "Signed on ..."); null
   /// while not signed.
@@ -149,10 +139,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _submitting = false;
   bool _prefilled = false;
 
-  /// Signed = the typed name matches Card 1's full name AND the box is
-  /// ticked. Submit request stays disabled until then.
-  bool get _signed =>
-      _agreed && AgreementRules.nameMatches(_signature.text, _name.text);
+  /// Signed = the typed name matches Card 1's full name (no separate
+  /// checkbox). Submit request stays disabled until then.
+  bool get _signed => AgreementRules.nameMatches(_signature.text, _name.text);
 
   /// Re-checks the signature after any change and keeps [_signedAt]: set
   /// when it becomes valid, cleared when it becomes invalid again.
@@ -270,10 +259,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _submit(_CheckoutData data) async {
     final messenger = ScaffoldMessenger.of(context);
     if (!_signed) return; // button is disabled; safety net
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Check the highlighted fields.')),
-      );
+    // The contact and measurement fields live in modals: check them here
+    // and open the modal that needs fixing.
+    final contactProblem = _contactProblem();
+    if (contactProblem != null) {
+      messenger.showSnackBar(SnackBar(content: Text(contactProblem)));
+      await _editContact(data);
+      return;
+    }
+    final measurementProblem = _measurementProblem();
+    if (measurementProblem != null) {
+      messenger.showSnackBar(SnackBar(content: Text(measurementProblem)));
+      await _editMeasurements();
       return;
     }
     if (_hasMeasurements && !_measureConsent) {
@@ -371,7 +368,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return FutureBuilder<_CheckoutData>(
       future: _future,
       builder: (context, snapshot) {
@@ -382,13 +378,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (data != null) _prefill(data);
 
         return Scaffold(
-          backgroundColor: theme.colorScheme.surfaceContainerLow,
-          // Customer redesign 2: shared header with the Orange 150 mark (H4).
-          appBar: const BrandAppBar(
-            backgroundColor: CustomerColors.header,
-            showLogo: false,
-            titleTextStyle: CustomerColors.headerTitle,
-            title: 'Checkout',
+          backgroundColor: Colors.white,
+          // Figma "Checkout": white header, title and a close X.
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: _ink,
+            automaticallyImplyLeading: false,
+            titleSpacing: 24,
+            title: const Text(
+              'Checkout',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Close checkout',
+                onPressed: _submitting ? null : () => context.pop(),
+                icon: const Icon(Icons.close),
+              ),
+              const SizedBox(width: 8),
+            ],
+            shape: const Border(bottom: BorderSide(color: Color(0xFFEDE7DF))),
           ),
           body: switch (snapshot.connectionState) {
             ConnectionState.done when snapshot.hasError => ErrorView(
@@ -401,48 +415,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
               onRetry: () => setState(() => _future = _load()),
             ),
-            ConnectionState.done => _body(data!, theme),
+            ConnectionState.done => _body(data!),
             _ => const LoadingView(message: 'Preparing your checkout...'),
           },
           bottomNavigationBar: data == null || !data.available
               ? null
-              : _bottomBar(data, theme),
+              : _bottomBar(data),
         );
       },
     );
   }
 
   /// Sticky bar: totals on the left, Submit request on the right.
-  Widget _bottomBar(_CheckoutData data, ThemeData theme) {
+  Widget _bottomBar(_CheckoutData data) {
     final total = data.item.price;
     final now = PaymentPlan.dueNow(total, _option);
     return StickyActionBar(
       message: _signed
           ? null
-          : 'Sign the rental agreement (last card): type your full name '
-                'and tick the box.',
-      // Customer redesign 2: tapping the reason scrolls to "Sign and
-      // submit" (H5, H7).
-      onMessageTap: _signed ? null : _scrollToSignCard,
+          : 'Open "View Rental Agreement" to read and sign it before '
+                'submitting.',
+      // Tapping the reason opens the agreement (H5, H7).
+      onMessageTap: _signed ? null : () => _openAgreement(data),
       leading: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Total ${Formatters.peso(total)}',
-            style: theme.textTheme.bodySmall,
+            style: const TextStyle(color: _muted, fontSize: 12),
           ),
           Text(
             'Pay now ${Formatters.peso(now)}',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.maroon,
-              fontWeight: FontWeight.bold,
+            style: const TextStyle(
+              color: _price,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
       ),
       action: FilledButton(
         onPressed: _signed && !_submitting ? () => _submit(data) : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF751C2D),
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+          ),
+        ),
         child: _submitting
             ? const SizedBox.square(
                 dimension: 20,
@@ -453,349 +474,571 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _body(_CheckoutData data, ThemeData theme) {
+  Widget _body(_CheckoutData data) {
     final event = widget.eventDate!;
     final pickup = event.subtract(const Duration(days: 1));
     final returnDay = event.add(const Duration(days: 1));
-    const gap = EdgeInsets.fromLTRB(8, 0, 8, 8);
+    final contactProblem = _contactProblem();
+    final phone = Validators.normalizePhone(_phone.text) ?? _phone.text.trim();
 
-    return Form(
-      key: _formKey,
-      // Customer redesign 2: a Column in a scroll view (not a lazy
-      // ListView), so the last card always exists and the sticky bar can
-      // scroll to it. The page has only seven cards.
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ReservationStepIndicator(
-              step: 2,
-              labels: ['Date', 'Checkout', 'Submitted'],
-            ),
-            const SizedBox(height: 8),
-            if (!data.available)
-              SectionCard(
-                margin: gap,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'These dates were just booked by someone else. '
-                      'Please choose another date.',
-                      style: TextStyle(color: AppColors.deepRed),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => context.pop(),
-                      child: const Text('Choose another date'),
-                    ),
-                  ],
-                ),
-              ),
-
-            // Card 1: contact details.
-            SectionCard(
-              title: 'Contact details',
-              icon: Icons.person_outline,
-              margin: gap,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ReservationStepIndicator(
+            step: 2,
+            labels: ['Date', 'Checkout', 'Review'],
+          ),
+          const SizedBox(height: 16),
+          if (!data.available)
+            _card(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: _name,
-                    enabled: !_submitting,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.name],
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    // The signature must match this name, so re-check it.
-                    onChanged: (_) => _onSignatureChanged(),
-                    decoration: const InputDecoration(labelText: 'Full name *'),
-                    validator: (v) =>
-                        Validators.required(v, fieldName: 'Full name'),
+                  const Text(
+                    'These dates were just booked by someone else. '
+                    'Please choose another date.',
+                    style: TextStyle(color: AppColors.deepRed),
                   ),
-                  const SizedBox(height: 12),
-                  PhoneFormField(
-                    controller: _phone,
-                    isRequired: true,
-                    enabled: !_submitting,
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('Choose another date'),
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _address,
-                    enabled: !_submitting,
-                    textCapitalization: TextCapitalization.words,
-                    autofillHints: const [AutofillHints.fullStreetAddress],
-                    maxLength: 200,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Address (optional)',
-                      helperText: 'Barangay and city, e.g. Jaro, Iloilo City',
-                    ),
-                  ),
-                  // Only offered when the address differs from the profile;
-                  // the profile changes only if the customer ticks it.
-                  if (_address.text.trim() != _profileAddress)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: _saveAddress,
-                      onChanged: _submitting
-                          ? null
-                          : (v) => setState(() => _saveAddress = v ?? false),
-                      title: const Text('Save this address to my profile'),
-                    ),
                 ],
               ),
             ),
 
-            // Card 2: item.
-            SectionCard(
-              title: 'Item',
-              icon: Icons.checkroom_outlined,
-              margin: gap,
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox.square(
-                      dimension: 72,
-                      child: data.item.photoUrls.isEmpty
-                          ? ColoredBox(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              child: const Icon(Icons.checkroom),
-                            )
-                          : Image.network(
-                              data.item.photoUrls.first,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.checkroom),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          // Contact details (edited in a modal).
+          _card(
+            title: 'Contact details',
+            trailing: _chipButton('Edit', () => _editContact(data)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in [
+                  _name.text.trim(),
+                  if (phone.isNotEmpty) phone,
+                  _address.text.trim(),
+                ])
+                  if (line.isNotEmpty) Text(line, style: _body12),
+                if (contactProblem != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
                       children: [
-                        Text(
-                          data.item.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
+                        const Icon(
+                          Icons.error_outline,
+                          size: 16,
+                          color: AppColors.deepRed,
                         ),
-                        Text(
-                          '${data.item.type.label} · Size ${data.item.size}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        Text(
-                          Formatters.peso(data.item.price),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.maroon,
-                            fontWeight: FontWeight.bold,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            contactProblem,
+                            style: const TextStyle(
+                              color: AppColors.deepRed,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
+          ),
 
-            // Card 3: rental schedule.
-            SectionCard(
-              title: 'Rental schedule',
-              icon: Icons.event_outlined,
-              margin: gap,
-              trailing: TextButton(
-                onPressed: _submitting ? null : () => context.pop(),
-                child: const Text('Change'),
-              ),
-              child: Column(
-                children: [
-                  _row('Pick-up', Formatters.date(pickup)),
-                  _row('Event', Formatters.date(event)),
-                  _row('Return', Formatters.date(returnDay)),
-                  const Divider(),
-                  Row(
+          // Item.
+          _card(
+            title: 'Item',
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: SizedBox(
+                    width: 59,
+                    height: 50,
+                    child: data.item.photoUrls.isEmpty
+                        ? const ColoredBox(
+                            color: Color(0xFFEEEEEE),
+                            child: Icon(Icons.checkroom),
+                          )
+                        : Image.network(
+                            data.item.photoUrls.first,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.checkroom),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          _fittingDate == null
-                              ? 'Preferred fitting date (optional)\n'
-                                    'To be arranged with the shop'
-                              : 'Preferred fitting date\n'
-                                    '${Formatters.date(_fittingDate!)}',
+                      Text(
+                        data.item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (_fittingDate != null)
-                        IconButton(
-                          tooltip: 'Remove fitting date',
-                          onPressed: () => setState(() => _fittingDate = null),
-                          icon: const Icon(Icons.close),
+                      Text(
+                        '${data.item.type.label}  -  Size ${data.item.size}',
+                        style: const TextStyle(color: _ink, fontSize: 10),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        Formatters.peso(data.item.price),
+                        style: const TextStyle(
+                          color: _price,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
-                      OutlinedButton(
-                        onPressed: _submitting
-                            ? null
-                            : () => _pickFittingDate(pickup),
-                        child: Text(_fittingDate == null ? 'Choose' : 'Change'),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            // Card 4: measurements (collapsible).
-            SectionCard(
-              margin: gap,
-              padding: EdgeInsets.zero,
-              child: ExpansionTile(
-                leading: const Icon(Icons.straighten, color: AppColors.maroon),
-                title: const Text('Measurements (optional)'),
-                subtitle: Text(
-                  _hasMeasurements
-                      ? 'Saved measurements will be shared with the shop'
-                      : 'Helps the shop prepare your fit',
                 ),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  for (final entry in _measurementFields.entries) ...[
-                    TextFormField(
-                      controller: _measure[entry.key],
-                      enabled: !_submitting,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: Validators.measurementFormatters,
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: entry.value.$1,
-                        suffixText: 'in',
-                      ),
-                      validator: (v) => Validators.numberRange(
-                        v,
-                        min: entry.value.$2,
-                        max: entry.value.$3,
-                        fieldName: entry.value.$1,
-                        isRequired: false,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  TextFormField(
-                    controller: _measureNotes,
-                    enabled: !_submitting,
-                    maxLength: 500,
-                    maxLines: 2,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Fitting notes (optional)',
-                    ),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _measureConsent,
-                    onChanged: _submitting
-                        ? null
-                        : (v) => setState(() => _measureConsent = v ?? false),
-                    title: const Text(
-                      'I consent to sharing these measurements with the shop.',
-                    ),
-                    subtitle: const Text('Only needed if you entered any.'),
-                  ),
-                ],
-              ),
+              ],
             ),
+          ),
 
-            // Card 5: payment option and method.
-            SectionCard(
-              title: 'Payment option',
-              icon: Icons.payments_outlined,
-              margin: gap,
-              child: RadioGroup<PaymentOption>(
-                groupValue: _option,
-                onChanged: (value) {
-                  if (!_submitting && value != null) {
-                    setState(() => _option = value);
-                  }
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _optionCard(
-                      PaymentOption.half,
-                      '50% reservation fee',
-                      'Pay ${Formatters.peso(PaymentPlan.dueNow(data.item.price, PaymentOption.half))} now, '
-                          '${Formatters.peso(PaymentPlan.balanceAfter(data.item.price, PaymentOption.half))} at pick-up. '
-                          'Non-refundable.',
-                    ),
-                    const SizedBox(height: 8),
-                    _optionCard(
-                      PaymentOption.full,
-                      'Full payment',
-                      'Pay ${Formatters.peso(data.item.price)} now, nothing at pick-up.',
-                    ),
-                    const SizedBox(height: 16),
-                    Text('Payment method', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<PlannedPaymentMethod>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final method in PlannedPaymentMethod.values)
-                          ButtonSegment(
-                            value: method,
-                            label: Text(method.label),
+          // Rental schedule; Change goes back to pick another date.
+          _card(
+            title: 'Rental Schedule',
+            trailing: _chipButton(
+              'Change',
+              _submitting ? null : () => context.pop(),
+            ),
+            child: Column(
+              children: [
+                _row('Pick-up', Formatters.date(pickup)),
+                _row('Event', Formatters.date(event)),
+                _row('Return', Formatters.date(returnDay)),
+              ],
+            ),
+          ),
+
+          // Preferred fitting date.
+          _card(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _fittingDate == null
+                        ? 'Preferred fitting date (optional)\n'
+                              'To be arranged with the shop'
+                        : 'Preferred fitting date\n'
+                              '${Formatters.date(_fittingDate!)}',
+                    style: const TextStyle(color: Colors.black, fontSize: 12),
+                  ),
+                ),
+                if (_fittingDate != null)
+                  IconButton(
+                    tooltip: 'Remove fitting date',
+                    onPressed: () => setState(() => _fittingDate = null),
+                    icon: const Icon(Icons.close, size: 18),
+                  ),
+                _outlineSmall(
+                  _fittingDate == null ? 'Choose date' : 'Change date',
+                  _submitting ? null : () => _pickFittingDate(pickup),
+                ),
+              ],
+            ),
+          ),
+
+          // Measurements (edited in a modal).
+          _card(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text.rich(
+                        TextSpan(
+                          text: 'Measurements ',
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
-                      ],
-                      selected: {_method},
-                      onSelectionChanged: _submitting
-                          ? null
-                          : (s) => setState(() => _method = s.first),
+                          children: [
+                            TextSpan(
+                              text: '(optional)',
+                              style: TextStyle(fontWeight: FontWeight.w400),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        _hasMeasurements
+                            ? 'Saved measurements will be shared with the shop.'
+                            : 'Helps the shop prepare your fit.',
+                        style: const TextStyle(color: _muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                _outlineSmall(
+                  'Edit Fitting',
+                  _submitting ? null : _editMeasurements,
+                ),
+              ],
+            ),
+          ),
+
+          // Payment option and method.
+          _card(
+            title: 'Payment Option',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _optionCard(
+                  PaymentOption.half,
+                  '50% reservation fee',
+                  'Pay ${Formatters.peso(PaymentPlan.dueNow(data.item.price, PaymentOption.half))} now, '
+                      '${Formatters.peso(PaymentPlan.balanceAfter(data.item.price, PaymentOption.half))} at pick-up. '
+                      'Non-refundable.',
+                ),
+                const SizedBox(height: 8),
+                _optionCard(
+                  PaymentOption.full,
+                  'Full Payment',
+                  'Pay ${Formatters.peso(data.item.price)} now, nothing at pick-up.',
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Payment Method',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final method in PlannedPaymentMethod.values) ...[
+                      if (method != PlannedPaymentMethod.values.first)
+                        const SizedBox(width: 8),
+                      Expanded(child: _methodButton(method)),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Rental agreement: read and sign in a modal.
+          _card(
+            child: Column(
+              children: [
+                const Text(
+                  'Rental Agreement Form',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text.rich(
+                  TextSpan(
+                    text: 'Click ',
+                    children: [
+                      TextSpan(
+                        text: 'View Rental Agreement',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text:
+                            ' to review the rental terms, conditions, and '
+                            'responsibilities before proceeding. Please read '
+                            'it carefully to ensure you understand and agree '
+                            'to the terms of your rental.',
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 11),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _submitting ? null : () => _openAgreement(data),
+                    style: FilledButton.styleFrom(
+                      // Darker than the design's #CC591D so white text
+                      // passes WCAG AA.
+                      backgroundColor: const Color(0xFFB04A14),
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('View Rental Agreement'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _signed ? Icons.check_circle : Icons.info_outline,
+                      size: 16,
+                      color: _signed ? AppColors.success : _muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _signed
+                            ? 'Signed as ${_signature.text.trim()}'
+                            : 'Not signed yet',
+                        style: TextStyle(
+                          color: _signed ? AppColors.success : _muted,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+
+          // Additional information (the note to the shop).
+          _card(
+            title: 'Additional Information',
+            child: TextField(
+              controller: _note,
+              enabled: !_submitting,
+              minLines: 4,
+              maxLines: 6,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Anything the shop should know (optional)',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
 
-            // Card 6: the e-contract (shop's paper reservation form).
-            SectionCard(
-              title: 'Rental agreement',
-              icon: Icons.assignment_outlined,
-              margin: gap,
-              child: RentalAgreementCard(
-                form: _agreementForm(data),
-                facebook: _facebook,
-                note: _note,
-                shoeSize: _shoeSize,
-                longSleevesSize: _sleevesSize,
-                enabled: !_submitting,
-                // Rebuild so the read-only rows follow the editable fields.
-                onChanged: _onSignatureChanged,
+  // ---------------------------------------------------------------------------
+  // Modals
+  // ---------------------------------------------------------------------------
+
+  /// A bottom sheet with a title, scrolling [body] and a Done button that
+  /// runs [onDone] (return false to keep the sheet open).
+  Future<void> _sheet({
+    required String title,
+    required Widget Function(StateSetter setModal) body,
+    bool Function()? onDone,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setModal) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.92,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            color: _ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+                    child: body(setModal),
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+                    child: FilledButton(
+                      onPressed: () {
+                        if (onDone == null || onDone()) {
+                          Navigator.of(sheetContext).pop();
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF751C2D),
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ).whenComplete(() {
+      if (mounted) _onSignatureChanged(); // name may have changed
+    });
+  }
+
+  /// Contact details: full name, mobile, address (+ save to profile).
+  Future<void> _editContact(_CheckoutData data) {
+    final formKey = GlobalKey<FormState>();
+    return _sheet(
+      title: 'Contact details',
+      onDone: () => formKey.currentState?.validate() ?? false,
+      body: (setModal) => Form(
+        key: formKey,
+        child: Column(
+          children: [
+            TextFormField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.name],
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              decoration: const InputDecoration(labelText: 'Full name *'),
+              validator: (v) => Validators.required(v, fieldName: 'Full name'),
+            ),
+            const SizedBox(height: 12),
+            PhoneFormField(controller: _phone, isRequired: true),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _address,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.fullStreetAddress],
+              maxLength: 200,
+              onChanged: (_) => setModal(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Address (optional)',
+                helperText: 'Barangay and city, e.g. Jaro, Iloilo City',
               ),
             ),
-
-            // Card 7 (customer redesign 2): the signature comes LAST, after
-            // every other card and right above the Submit bar (H6, H5).
-            SectionCard(
-              key: _signCardKey,
-              title: 'Sign and submit',
-              icon: Icons.draw_outlined,
-              margin: gap,
-              child: SignAndSubmitFields(
-                fullName: _name.text.trim(),
-                signature: _signature,
-                agreed: _agreed,
-                signedAt: _signedAt,
-                enabled: !_submitting,
-                onAgreedChanged: (value) {
-                  _agreed = value;
-                  _onSignatureChanged();
+            // Only offered when the address differs from the profile; the
+            // profile changes only if the customer ticks it.
+            if (_address.text.trim() != _profileAddress)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _saveAddress,
+                onChanged: (v) {
+                  setState(() => _saveAddress = v ?? false);
+                  setModal(() {});
                 },
-                onChanged: _onSignatureChanged,
+                title: const Text('Save this address to my profile'),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Measurements, fitting notes and the sharing consent.
+  Future<void> _editMeasurements() {
+    final formKey = GlobalKey<FormState>();
+    return _sheet(
+      title: 'Measurements (optional)',
+      onDone: () => formKey.currentState?.validate() ?? false,
+      body: (setModal) => Form(
+        key: formKey,
+        child: Column(
+          children: [
+            for (final entry in _measurementFields.entries) ...[
+              TextFormField(
+                controller: _measure[entry.key],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: Validators.measurementFormatters,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                onChanged: (_) => setModal(() {}),
+                decoration: InputDecoration(
+                  labelText: entry.value.$1,
+                  suffixText: 'in',
+                ),
+                validator: (v) => Validators.numberRange(
+                  v,
+                  min: entry.value.$2,
+                  max: entry.value.$3,
+                  fieldName: entry.value.$1,
+                  isRequired: false,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            TextFormField(
+              controller: _measureNotes,
+              maxLength: 500,
+              maxLines: 2,
+              onChanged: (_) => setModal(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Fitting notes (optional)',
+              ),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _measureConsent,
+              onChanged: (v) {
+                setState(() => _measureConsent = v ?? false);
+                setModal(() {});
+              },
+              title: const Text(
+                'I consent to sharing these measurements with the shop.',
+              ),
+              subtitle: const Text('Only needed if you entered any.'),
             ),
           ],
         ),
@@ -803,48 +1046,258 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Scrolls the "Sign and submit" card into view.
-  void _scrollToSignCard() {
-    final target = _signCardKey.currentContext;
-    if (target == null) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+  /// The rental agreement (read-only form, terms, optional fields) and
+  /// the typed signature. Done without a
+  /// valid signature keeps the sheet open, highlights the name field and
+  /// scrolls to it.
+  Future<void> _openAgreement(_CheckoutData data) {
+    var showErrors = false;
+    StateSetter? refresh;
+    final signKey = GlobalKey(debugLabel: 'signature');
+    return _sheet(
+      title: 'Rental Agreement',
+      onDone: () {
+        if (_signed) return true;
+        refresh?.call(() => showErrors = true);
+        // Scroll the signature into view after the error rebuild.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = signKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              duration: const Duration(milliseconds: 300),
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            );
+          }
+        });
+        return false;
+      },
+      body: (setModal) {
+        refresh = setModal;
+        void changed() {
+          _onSignatureChanged();
+          setModal(() {});
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RentalAgreementCard(
+              form: _agreementForm(data),
+              facebook: _facebook,
+              note: _note,
+              shoeSize: _shoeSize,
+              longSleevesSize: _sleevesSize,
+              enabled: !_submitting,
+              onChanged: changed,
+            ),
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 8),
+            SignAndSubmitFields(
+              key: signKey,
+              showErrors: showErrors,
+              fullName: _name.text.trim(),
+              signature: _signature,
+              signedAt: _signedAt,
+              enabled: !_submitting,
+              onChanged: changed,
+            ),
+          ],
+        );
+      },
     );
   }
 
-  /// A radio "card" for one payment option. The whole card is tappable
-  /// and the selected one gets a maroon border (plus the radio dot).
+  // ---------------------------------------------------------------------------
+  // Pieces
+  // ---------------------------------------------------------------------------
+
+  /// What is missing in the contact details, or null when complete.
+  String? _contactProblem() {
+    if (!_prefilled) return null;
+    return Validators.required(_name.text, fieldName: 'Full name') ??
+        Validators.phone(_phone.text);
+  }
+
+  /// The first invalid measurement, or null.
+  String? _measurementProblem() {
+    for (final entry in _measurementFields.entries) {
+      final error = Validators.numberRange(
+        _measure[entry.key]!.text,
+        min: entry.value.$2,
+        max: entry.value.$3,
+        fieldName: entry.value.$1,
+        isRequired: false,
+      );
+      if (error != null) return error;
+    }
+    return null;
+  }
+
+  /// White card with the soft grey border of the design.
+  Widget _card({String? title, Widget? trailing, required Widget child}) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(25, 0, 25, 10),
+      padding: const EdgeInsets.fromLTRB(18, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0x6B6F696B), width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null || trailing != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title ?? '',
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+
+  /// Small grey button ("Edit", "Change").
+  Widget _chipButton(String label, VoidCallback? onPressed) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      backgroundColor: const Color(0xFFE7E7E7),
+      foregroundColor: Colors.black,
+      minimumSize: const Size(61, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      textStyle: const TextStyle(fontSize: 12),
+    ),
+    child: Text(label),
+  );
+
+  /// Small outlined button ("Choose date", "Edit Fitting").
+  Widget _outlineSmall(String label, VoidCallback? onPressed) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Colors.black,
+      minimumSize: const Size(0, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      side: const BorderSide(color: Colors.black, width: 0.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      textStyle: const TextStyle(fontSize: 11),
+    ),
+    child: Text(label),
+  );
+
+  /// One payment option card with a check box; the chosen one is maroon.
   Widget _optionCard(PaymentOption option, String title, String subtitle) {
     final selected = _option == option;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: selected ? AppColors.maroon : Theme.of(context).dividerColor,
-          width: selected ? 2 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: _submitting ? null : () => setState(() => _option = option),
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? AppColors.maroon : const Color(0xFF6F696B),
+              width: selected ? 1.6 : 0.8,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.check_box : Icons.check_box_outline_blank,
+                color: selected ? AppColors.maroon : Colors.black,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      child: RadioListTile<PaymentOption>(
-        value: option,
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
+    );
+  }
+
+  /// Cash / GCash / Bank Transfer; the chosen one is maroon.
+  Widget _methodButton(PlannedPaymentMethod method) {
+    final selected = _method == method;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: _submitting ? null : () => setState(() => _method = method),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          backgroundColor: selected ? AppColors.maroon : Colors.white,
+          foregroundColor: selected ? Colors.white : Colors.black,
+          side: BorderSide(
+            color: selected ? AppColors.maroon : Colors.black,
+            width: 0.5,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          textStyle: const TextStyle(fontSize: 12),
+        ),
+        child: Text(method.label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }
 
   Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
+    padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       children: [
-        Expanded(child: Text(label)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Expanded(child: Text(label, style: _body12)),
+        Text(
+          value,
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     ),
   );
 }
+
+// Figma "Checkout" colors.
+const Color _ink = Color(0xFF173432);
+const Color _muted = Color(0xFF525252);
+const Color _price = Color(0xFF490C17);
+const TextStyle _body12 = TextStyle(color: _muted, fontSize: 12);
 
 /// Reads the ?date= query parameter (yyyy-MM-dd); null when missing/bad.
 DateTime? parseCheckoutDate(String? value) {

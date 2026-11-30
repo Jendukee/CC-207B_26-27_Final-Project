@@ -6,14 +6,15 @@
 //   * one line: "By signing, you agree to the rental terms above."
 //   * "Type your full name to sign *": must match the full name in Card 1,
 //     ignoring case and extra spaces (same rule as before)
-//   * the "I have read and agree..." checkbox
-//   * "Signed on <date and time>" once both are valid, else "Not signed yet."
+//   * "Signed on <date and time>" once the name matches, else
+//     "Not signed yet." (there is no separate agree checkbox: typing the
+//     name under "By signing, you agree..." is the agreement)
 //
 // Heuristics: H6 recognition rather than recall (everything is read before
 // signing), H5 error prevention (Submit stays disabled until signed, and
 // the name is checked as it is typed).
 //
-// Display only: the checkout owns the controller and the agreed flag.
+// Display only: the checkout owns the controller.
 //
 // OWNER: Member 2.
 
@@ -22,19 +23,22 @@ import 'package:flutter/material.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/features/reservation/models/agreement_form.dart';
 
-/// Signature field, agreement checkbox and signing time.
+/// Signature field and signing time.
 class SignAndSubmitFields extends StatelessWidget {
   /// Creates the fields. [fullName] is the name from Card 1.
   const SignAndSubmitFields({
     super.key,
     required this.fullName,
     required this.signature,
-    required this.agreed,
-    required this.onAgreedChanged,
     required this.onChanged,
     this.signedAt,
     this.enabled = true,
+    this.showErrors = false,
   });
+
+  /// True after the customer pressed Done without signing: the name field
+  /// shows its error.
+  final bool showErrors;
 
   /// The full name in Contact details (Card 1).
   final String fullName;
@@ -42,14 +46,10 @@ class SignAndSubmitFields extends StatelessWidget {
   /// "Type your full name to sign".
   final TextEditingController signature;
 
-  /// The agreement checkbox.
-  final bool agreed;
-  final ValueChanged<bool> onAgreedChanged;
-
   /// Called when the typed name changes.
   final VoidCallback onChanged;
 
-  /// When both parts became valid; null while not signed.
+  /// When the typed name became valid; null while not signed.
   final DateTime? signedAt;
 
   /// False while submitting.
@@ -71,7 +71,9 @@ class SignAndSubmitFields extends StatelessWidget {
           controller: signature,
           enabled: enabled,
           textCapitalization: TextCapitalization.words,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+          autovalidateMode: showErrors
+              ? AutovalidateMode.always
+              : AutovalidateMode.onUserInteraction,
           onChanged: (_) => onChanged(),
           decoration: const InputDecoration(
             labelText: 'Type your full name to sign *',
@@ -80,15 +82,7 @@ class SignAndSubmitFields extends StatelessWidget {
           validator: (value) =>
               AgreementRules.validateSignature(value, fullName),
         ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: agreed,
-          onChanged: enabled ? (v) => onAgreedChanged(v ?? false) : null,
-          title: const Text(
-            'I have read and agree to the rental terms of Orange 150. *',
-          ),
-        ),
+        const SizedBox(height: 12),
         // Live region: screen readers hear when the form becomes signed.
         Semantics(
           liveRegion: true,

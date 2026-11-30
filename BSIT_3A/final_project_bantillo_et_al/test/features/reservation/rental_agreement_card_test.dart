@@ -90,8 +90,6 @@ void main() {
       SignAndSubmitFields(
         fullName: 'Ana Cruz',
         signature: signature,
-        agreed: false,
-        onAgreedChanged: (_) {},
         onChanged: () {},
       ),
     );
@@ -127,12 +125,24 @@ void main() {
       SignAndSubmitFields(
         fullName: 'Ana Cruz',
         signature: TextEditingController(text: 'Ana Cruz'),
-        agreed: true,
         signedAt: DateTime(2026, 11, 24, 10, 30),
-        onAgreedChanged: (_) {},
         onChanged: () {},
       ),
     );
     expect(find.textContaining('Signed on'), findsOneWidget);
+  });
+
+  testWidgets('Done without signing highlights the name field', (tester) async {
+    await _pumpPage(
+      tester,
+      SignAndSubmitFields(
+        fullName: 'Ana Cruz',
+        signature: TextEditingController(),
+        showErrors: true,
+        onChanged: () {},
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Type your full name to sign.'), findsOneWidget);
   });
 }

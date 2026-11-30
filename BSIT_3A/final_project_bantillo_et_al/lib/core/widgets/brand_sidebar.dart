@@ -36,9 +36,9 @@ typedef BrandSidebarItem = ({
   String label,
 });
 
-/// The white rounded square with the maroon Orange 150 mark (the sidebar
-/// and rail logo). Maroon on white is used because gold on white is below
-/// 3:1. Not a button.
+/// The white rounded square with the Orange 150 logo image (the sidebar
+/// and rail logo). The logo's orange and maroon read well on white. Not a
+/// button.
 class BrandLogoTile extends StatelessWidget {
   /// Creates the tile. Give [semanticLabel] when no "Orange 150" text is
   /// shown next to it.
@@ -60,11 +60,13 @@ class BrandLogoTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,
-      child: Icon(
-        Icons.checkroom,
-        size: size * 0.6,
-        color: AppColors.maroonDeep,
+      padding: EdgeInsets.all(size * 0.08),
+      // The Orange 150 logo (assets/images/logo.png, also on Splash).
+      child: Image.asset(
+        'assets/images/logo.png',
+        fit: BoxFit.contain,
         semanticLabel: semanticLabel,
+        excludeFromSemantics: semanticLabel == null,
       ),
     );
   }

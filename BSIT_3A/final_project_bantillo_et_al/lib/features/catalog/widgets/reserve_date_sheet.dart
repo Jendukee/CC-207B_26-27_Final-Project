@@ -1,8 +1,10 @@
 // "Reserve Now" bottom sheet (customer redesign, Phase 1), like the
 // variation picker of a shopping app: pick the EVENT date on an
 // availability calendar (unavailable dates blocked), see the 3-day rental
-// window (pick-up, event, return), then press Continue. Styled like the
-// Figma "Book Now" step 1 ("Reserve your outfit" / "When is your event?").
+// window (pick-up, event, return), then press Continue to Checkout. Figma
+// "Book Now" step 1: "Reserve your outfit date", the Date / Checkout /
+// Review band, and an event date field that opens the availability
+// calendar in a pop-up (booked dates stay blocked).
 //
 // Usage:
 //   final date = await showReserveDateSheet(context, ...);
@@ -28,6 +30,7 @@ Future<DateTime?> showReserveDateSheet(
 }) {
   return showModalBottomSheet<DateTime>(
     context: context,
+    backgroundColor: Colors.white,
     isScrollControlled: true,
     useSafeArea: true,
     // Figma: 18 px rounded top, header with a close X instead of a handle.
@@ -66,6 +69,54 @@ class _ReserveDateSheet extends StatefulWidget {
 class _ReserveDateSheetState extends State<_ReserveDateSheet> {
   late DateTime? _event = widget.initial;
 
+  /// Opens the availability calendar in a pop-up; booked dates stay
+  /// blocked, so a picked date is always free.
+  Future<void> _pickDate() async {
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  'Choose your event date',
+                  style: TextStyle(
+                    color: _titleColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              AvailabilityCalendar(
+                blockedDays: widget.blockedDays,
+                earliest: widget.earliest,
+                latest: widget.latest,
+                selected: _event,
+                onSelect: (date) => Navigator.of(dialogContext).pop(date),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _event = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final event = _event;
@@ -77,37 +128,22 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Figma header: orange eyebrow, item name and a close X.
+          // Figma header: "Reserve your outfit date" and a close X.
           Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
+            padding: const EdgeInsets.fromLTRB(22, 12, 8, 12),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0xFFEDE7DF))),
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'RESERVE YOUR OUTFIT',
-                        style: TextStyle(
-                          color: Color(0xFFB0561F),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.98,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${widget.item.name} · Size ${widget.item.size}',
-                        style: const TextStyle(
-                          color: _titleColor,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                const Expanded(
+                  child: Text(
+                    'Reserve your outfit date',
+                    style: TextStyle(
+                      color: _titleColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -118,6 +154,7 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
               ],
             ),
           ),
+          const _Steps(),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -137,9 +174,9 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
                   'return the day after. Booked dates are struck through.',
                   style: TextStyle(color: _mutedColor, fontSize: 13),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 const Text(
-                  'Event date',
+                  'Choose your event date',
                   style: TextStyle(
                     color: Color(0xFF4D4445),
                     fontSize: 12,
@@ -147,13 +184,92 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
                   ),
                 ),
                 const SizedBox(height: 7),
-                AvailabilityCalendar(
-                  blockedDays: widget.blockedDays,
-                  earliest: widget.earliest,
-                  latest: widget.latest,
-                  selected: event,
-                  onSelect: (date) => setState(() => _event = date),
+                // Rounded field with a calendar icon; opens the calendar.
+                Semantics(
+                  button: true,
+                  label: event == null
+                      ? 'Choose your event date'
+                      : 'Event date ${Formatters.date(event)}. Change',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.only(left: 19, right: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: const Color(0xFFF0D1D7)),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              event == null
+                                  ? 'Event date'
+                                  : Formatters.date(event),
+                              style: TextStyle(
+                                color: event == null
+                                    ? _mutedColor
+                                    : _titleColor,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.event_outlined,
+                            size: 22,
+                            color: _mutedColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
+                if (event != null) ...[
+                  const SizedBox(height: 14),
+                  // Only free dates can be picked, so a chosen date is free.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEDF8F1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.check, size: 20, color: Color(0xFF226043)),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Available for your event',
+                                style: TextStyle(
+                                  color: Color(0xFF226043),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'No overlapping reservations found.',
+                                style: TextStyle(
+                                  color: Color(0xFF226043),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 // The 3-day window: pick-up, event (dark), return.
                 Row(
@@ -179,7 +295,9 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
             ),
           ),
           StickyActionBar(
-            message: event == null ? 'Tap a free date to continue.' : null,
+            message: event == null
+                ? 'Choose your event date to continue.'
+                : null,
             action: FilledButton(
               onPressed: event == null
                   ? null
@@ -195,7 +313,7 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              child: const Text('Continue'),
+              child: const Text('Continue to Checkout'),
             ),
           ),
         ],
@@ -264,3 +382,68 @@ class _ReserveDateSheetState extends State<_ReserveDateSheet> {
 // Figma reservation sheet colors.
 const Color _titleColor = Color(0xFF173432);
 const Color _mutedColor = Color(0xFF746B6C);
+
+/// The Date / Checkout / Review steps band (step 1 here). A small copy of
+/// the reservation feature's indicator: features never import each other.
+class _Steps extends StatelessWidget {
+  const _Steps();
+
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['Date', 'Checkout', 'Review'];
+    return Semantics(
+      label: 'Step 1 of 3: Date',
+      excludeSemantics: true,
+      child: Container(
+        color: const Color(0xFFFAF8F3),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                child: Column(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i == 0 ? const Color(0xFF810002) : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: i == 0
+                              ? const Color(0xFF810002)
+                              : const Color(0xFFD8D0C7),
+                        ),
+                      ),
+                      child: Text(
+                        '${i + 1}',
+                        style: TextStyle(
+                          color: i == 0
+                              ? Colors.white
+                              : const Color(0xFF6F6466),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      labels[i],
+                      style: TextStyle(
+                        color: i == 0
+                            ? const Color(0xFF810002)
+                            : const Color(0xFF6F6466),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

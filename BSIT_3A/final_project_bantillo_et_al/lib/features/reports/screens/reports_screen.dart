@@ -15,8 +15,10 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
+import 'package:orange150_rental/core/widgets/back_or_home_button.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/features/reports/models/report_data.dart';
@@ -86,7 +88,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         // Staff header: dark maroon, as on the Dashboard.
         backgroundColor: AppColors.maroonDeep,
         showLogo: false, // no hanger mark on staff headers
-        titleSpacing: 40, // same title position as the Dashboard
+        // Back to the previous page, or to More when opened directly.
+        leading: const BackOrHomeButton(fallback: RoutePaths.shopMore),
         title: 'Reports',
         actions: [
           IconButton(

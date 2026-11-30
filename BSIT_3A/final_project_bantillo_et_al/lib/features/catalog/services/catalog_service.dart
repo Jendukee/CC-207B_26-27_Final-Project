@@ -104,18 +104,20 @@ class CatalogService {
     }
   }
 
-  /// Every size used by rentable items, sorted, for the size chips.
-  Future<List<String>> listSizes() async {
+  /// The sizes rentable items use, per age group (sorted), so the size
+  /// filters can show only kids' or only adult sizes.
+  Future<Map<AgeGroup, List<String>>> listSizesByAge() async {
     final rows = await SupabaseService.client
         .from('items')
-        .select('size')
+        .select('size, age_group')
         .eq('condition', ItemCondition.available.dbValue);
-    final sizes = {
-      for (final row in rows)
-        if ((row['size'] as String? ?? '').trim().isNotEmpty)
-          (row['size'] as String).trim(),
-    }.toList()..sort();
-    return sizes;
+    final sets = {for (final g in AgeGroup.values) g: <String>{}};
+    for (final row in rows) {
+      final size = (row['size'] as String? ?? '').trim();
+      if (size.isEmpty) continue;
+      sets[AgeGroup.fromDb(row['age_group'] as String? ?? '')]!.add(size);
+    }
+    return {for (final e in sets.entries) e.key: e.value.toList()..sort()};
   }
 
   /// Removes the time portion from a date.

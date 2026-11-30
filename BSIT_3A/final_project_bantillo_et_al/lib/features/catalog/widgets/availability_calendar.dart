@@ -85,6 +85,19 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
             titleCentered: true,
           ),
           rowHeight: 44,
+          // Tall enough that "Sun", "Mon"... are not cut off.
+          daysOfWeekHeight: 28,
+          daysOfWeekStyle: DaysOfWeekStyle(
+            weekdayStyle: TextStyle(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+            // Weekends look like any other day (they are not closed).
+            weekendStyle: TextStyle(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+          ),
           enabledDayPredicate: _canChoose,
           selectedDayPredicate: (day) =>
               widget.selected != null && isSameDay(day, widget.selected),
@@ -95,6 +108,9 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
           onPageChanged: (focused) => _focused = focused,
           calendarStyle: CalendarStyle(
             outsideDaysVisible: false,
+            // Free weekend dates look the same as weekdays; only booked or
+            // out-of-range dates are struck through (disabledTextStyle).
+            weekendTextStyle: TextStyle(color: theme.colorScheme.onSurface),
             selectedDecoration: const BoxDecoration(
               color: AppColors.maroon,
               shape: BoxShape.circle,
