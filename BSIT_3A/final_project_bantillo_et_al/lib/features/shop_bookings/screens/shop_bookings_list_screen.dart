@@ -44,7 +44,7 @@ class ShopBookingsListScreen extends StatefulWidget {
   final ShopBookingFilter initialFilter;
 
   /// Content width from which list and details sit side by side.
-  static const double splitBreakpoint = 840;
+  static const double splitBreakpoint = 1000;
 
   @override
   State<ShopBookingsListScreen> createState() => _ShopBookingsListScreenState();
@@ -94,13 +94,14 @@ class _ShopBookingsListScreenState extends State<ShopBookingsListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      // Figma "Bookings Details": blush page, the list in a white card.
+      backgroundColor: AppColors.blush,
       appBar: BrandAppBar(
         // Staff header: dark maroon, as on the Dashboard.
         backgroundColor: AppColors.maroonDeep,
         showLogo: false, // no hanger mark on staff headers
         titleSpacing: 40, // same title position as the Dashboard
-        title: 'Bookings',
+        title: 'Bookings Details',
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -114,12 +115,24 @@ class _ShopBookingsListScreenState extends State<ShopBookingsListScreen> {
           final wide =
               constraints.maxWidth >= ShopBookingsListScreen.splitBreakpoint;
           final list = _buildList(wide: wide);
-          if (!wide) return list;
+          if (!wide) return ColoredBox(color: Colors.white, child: list);
 
           return Row(
             children: [
-              SizedBox(width: 400, child: list),
-              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 520, // wide enough for one-line card text
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 4, 16),
+                  child: Material(
+                    color: Colors.white,
+                    elevation: 2,
+                    shadowColor: Colors.black26,
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: list,
+                  ),
+                ),
+              ),
               Expanded(child: _buildSidePanel()),
             ],
           );

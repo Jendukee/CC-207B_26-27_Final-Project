@@ -24,6 +24,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/config/rental_terms.dart';
 import 'package:orange150_rental/core/config/shop_settings.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
@@ -35,7 +36,6 @@ import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
 import 'package:orange150_rental/core/widgets/phone_form_field.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/shop_settings_form.dart';
 import 'package:orange150_rental/shared/models/app_user.dart';
@@ -204,24 +204,12 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   /// Back with unsaved edits: ask first.
   Future<void> _confirmLeave() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
-          'Your changes to the shop settings are not saved yet.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+    final discard = await showConfirmDialog(
+      context,
+      title: 'Discard changes?',
+      message: 'Your changes to the shop settings are not saved yet.',
+      cancelLabel: 'Keep editing',
+      confirmLabel: 'Discard',
     );
     // Navigator.pop leaves even though PopScope says no.
     if (discard == true && mounted) Navigator.of(context).pop();
@@ -238,9 +226,9 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
       child: Theme(
         data: staffFormTheme(Theme.of(context)),
         child: Scaffold(
-          backgroundColor: AppColors.blush, // staff page color (Figma)
+          backgroundColor: Colors.white, // Figma "Shop Settings"
           appBar: const BrandAppBar(
-            title: 'Shop settings',
+            title: 'Shop Settings',
             backgroundColor: AppColors.maroonDeep, // as on the Dashboard
             showLogo: false, // no hanger mark on staff headers
           ),
@@ -278,30 +266,83 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     return Form(
       key: _formKey,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: Center(
-        child: ConstrainedBox(
-          // Readable line length on laptops.
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (!_owner) const _OwnerOnlyBanner(),
-              _shopDetails(readOnly),
-              _shopHours(readOnly),
-              _bookingRules(readOnly),
-              _rentalTerms(),
-              if (saved.updatedAt != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Last saved ${Formatters.dateTime(saved.updatedAt!)}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                ),
-            ],
+      // Figma: Shop details on the left; hours, booking rules (and the
+      // rental terms) on the right. One column on phones.
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final left = [_shopDetails(readOnly)];
+          final right = [
+            _shopHours(readOnly),
+            _bookingRules(readOnly),
+            _rentalTerms(),
+          ];
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
+                children: [
+                  if (!_owner) const _OwnerOnlyBanner(),
+                  if (box.maxWidth >= 760)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Column(children: left)),
+                        const SizedBox(width: 32),
+                        Expanded(child: Column(children: right)),
+                      ],
+                    )
+                  else ...[
+                    ...left,
+                    ...right,
+                  ],
+                  if (saved.updatedAt != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Last saved ${Formatters.dateTime(saved.updatedAt!)}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Figma: an outlined card with a bold maroon title (no icon).
+  Widget _card({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF6F6A6B), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Color(0xFF7A1F2B),
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          child,
+        ],
       ),
     );
   }
@@ -312,10 +353,8 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     final canAdd =
         !readOnly && _numbers.length < ShopSettingsForm.maxContactNumbers;
     final countError = ShopSettingsForm.validateContactCount(_numbers.length);
-    return SectionCard(
+    return _card(
       title: 'Shop details',
-      icon: Icons.storefront_outlined,
-      margin: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -326,10 +365,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
             maxLines: 3,
             maxLength: readOnly ? null : ShopSettingsForm.maxAddressLength,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Shop address *',
-              prefixIcon: Icon(Icons.place_outlined),
-            ),
+            decoration: const InputDecoration(labelText: 'Shop address *'),
             validator: ShopSettingsForm.validateAddress,
           ),
           const SizedBox(height: 12),
@@ -377,10 +413,12 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
           if (canAdd)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+              child: TextButton(
                 onPressed: _addNumber,
-                icon: const Icon(Icons.add),
-                label: const Text('Add contact number'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF7A1F2B),
+                ),
+                child: const Text('+ Add Contact number'),
               ),
             )
           else if (!readOnly)
@@ -403,10 +441,8 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 2. Shop hours -------------------------------------------------------------
 
-  Widget _shopHours(bool readOnly) => SectionCard(
+  Widget _shopHours(bool readOnly) => _card(
     title: 'Shop hours',
-    icon: Icons.schedule,
-    margin: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
       controller: _hours,
       readOnly: readOnly,
@@ -415,7 +451,6 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
       decoration: const InputDecoration(
         labelText: 'Shop hours (optional)',
         helperText: ShopSettingsForm.hoursHelper,
-        prefixIcon: Icon(Icons.access_time),
       ),
       validator: ShopSettingsForm.validateHours,
     ),
@@ -423,10 +458,8 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 3. Booking rules ----------------------------------------------------------
 
-  Widget _bookingRules(bool readOnly) => SectionCard(
+  Widget _bookingRules(bool readOnly) => _card(
     title: 'Booking rules',
-    icon: Icons.rule,
-    margin: const EdgeInsets.only(bottom: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -439,7 +472,6 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                 'How long a new request stays open for payment (never past '
                 'the pick-up day).',
             helperMaxLines: 3,
-            prefixIcon: Icon(Icons.timer_outlined),
           ),
           items: [
             for (final hours in ShopSettingsForm.windowChoicesFor(_window))
@@ -466,7 +498,6 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
             prefixText: '₱ ',
             helperText: 'Pre-filled on the return checklist for each late day.',
             helperMaxLines: 2,
-            prefixIcon: Icon(Icons.payments_outlined),
           ),
           validator: ShopSettingsForm.validateLateFee,
         ),
@@ -476,10 +507,8 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 4. Rental terms (read-only) -----------------------------------------------
 
-  Widget _rentalTerms() => SectionCard(
+  Widget _rentalTerms() => _card(
     title: 'Rental terms',
-    icon: Icons.description_outlined,
-    margin: const EdgeInsets.only(bottom: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

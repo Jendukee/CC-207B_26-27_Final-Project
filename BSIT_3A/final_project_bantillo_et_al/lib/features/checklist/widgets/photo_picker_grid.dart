@@ -60,11 +60,13 @@ class PhotoPickerGrid extends StatelessWidget {
           children: [
             OutlinedButton.icon(
               onPressed: canAdd ? onCamera : null,
+              style: _buttonStyle,
               icon: const Icon(Icons.photo_camera_outlined),
               label: const Text('Camera'),
             ),
             OutlinedButton.icon(
               onPressed: canAdd ? onGallery : null,
+              style: _buttonStyle,
               icon: const Icon(Icons.photo_library_outlined),
               label: const Text('Gallery'),
             ),
@@ -78,6 +80,14 @@ class PhotoPickerGrid extends StatelessWidget {
       ],
     );
   }
+
+  /// Figma: wide boxed Camera / Gallery buttons.
+  static final ButtonStyle _buttonStyle = OutlinedButton.styleFrom(
+    foregroundColor: Colors.black87,
+    side: const BorderSide(color: Colors.black54),
+    minimumSize: const Size(128, 44),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+  );
 
   /// One 88 x 88 thumbnail with a remove button and an "uploaded" tick.
   Widget _thumbnail(int index) {

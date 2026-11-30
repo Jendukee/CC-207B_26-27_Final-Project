@@ -247,10 +247,10 @@ void main() {
     ) async {
       await pump(tester, owner: true);
       expect(find.text('Contact number 2 *'), findsOneWidget);
-      await tester.tap(find.text('Add contact number'));
+      await tester.tap(find.text('+ Add Contact number'));
       await tester.pump();
       expect(find.text('Contact number 3 *'), findsOneWidget);
-      expect(find.text('Add contact number'), findsNothing); // 3 is the max
+      expect(find.text('+ Add Contact number'), findsNothing); // 3 is the max
       await tester.tap(find.byTooltip('Remove contact number 3'));
       await tester.pump();
       expect(find.text('Contact number 3 *'), findsNothing);
@@ -260,7 +260,7 @@ void main() {
       await pump(tester, owner: false);
       expect(find.text(ShopSettingsScreen.ownerOnlyMessage), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
-      expect(find.text('Add contact number'), findsNothing);
+      expect(find.text('+ Add Contact number'), findsNothing);
       final address = tester.widget<EditableText>(
         find.descendant(
           of: find.widgetWithText(TextFormField, 'Shop address *'),

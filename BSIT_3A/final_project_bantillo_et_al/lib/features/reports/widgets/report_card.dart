@@ -58,12 +58,15 @@ class ReportCard<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    // Figma "Reports": white card with a thin dark outline.
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
       elevation: 0,
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFF6F6A6B), width: 0.8),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: FutureBuilder<T>(
@@ -76,27 +79,27 @@ class ReportCard<T> extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(icon, color: theme.colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(title, style: theme.textTheme.titleMedium),
-                      ),
+                // Figma: the title alone (no icon).
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      color: Color(0xFF3A3536),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w400,
                     ),
-                  ],
+                  ),
                 ),
                 if (hasData && subtitle != null && !isEmpty(data))
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       subtitle!(data),
-                      // The total, emphasized (H1).
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                      style: const TextStyle(
+                        color: Color(0xFF8B1E2D),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

@@ -8,8 +8,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
-import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
@@ -51,27 +51,15 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
 
   Future<void> _updatePrivacyConsent(bool consented) async {
     if (!consented) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Withdraw privacy consent?'),
-          content: const Text(
+      final confirmed = await showConfirmDialog(
+        context,
+        title: 'Withdraw privacy consent?',
+        message:
             'This will record that you withdrew consent. It will not delete '
             'your profile or booking data. You can submit a separate deletion '
             'request below.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep consent'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Withdraw'),
-            ),
-          ],
-        ),
+        cancelLabel: 'Keep consent',
+        confirmLabel: 'Withdraw',
       );
       if (confirmed != true || !mounted) return;
     }

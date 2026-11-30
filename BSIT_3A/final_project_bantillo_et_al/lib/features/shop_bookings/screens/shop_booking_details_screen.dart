@@ -37,6 +37,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
@@ -79,7 +80,7 @@ class ShopBookingDetailsScreen extends StatefulWidget {
   final VoidCallback? onChanged;
 
   /// Width from which sections are shown in two columns.
-  static const double twoColumnBreakpoint = 760;
+  static const double twoColumnBreakpoint = 520;
 
   @override
   State<ShopBookingDetailsScreen> createState() =>
@@ -165,26 +166,12 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
 
   /// Asks for confirmation, then cancels.
   Future<void> _cancel(Booking booking) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel this booking?'),
-        content: Text(
-          'Booking ${booking.referenceNo} will be cancelled and its dates '
-          'freed for other customers. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep booking'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Cancel booking'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Are you sure you want to cancel this booking?',
+      message: 'This action cannot be undone.',
+      cancelLabel: 'Keep booking',
+      confirmLabel: 'Cancel booking',
     );
     if (confirmed != true || !mounted) return;
 
@@ -272,8 +259,7 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           ];
           final right = [
             _customerSection(booking),
-            _itemsSection(booking),
-            _scheduleSection(booking.booking),
+            _rentalSection(booking),
             _measurementsSection(booking.booking),
             _contractSection(booking.booking),
           ];
@@ -281,8 +267,12 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
-            child: twoColumns
-                ? Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.embedded) _panelHeading(booking.booking),
+                if (twoColumns)
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: Column(children: left)),
@@ -290,7 +280,12 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
                       Expanded(child: Column(children: right)),
                     ],
                   )
-                : Column(children: [...left, ...right]),
+                else ...[
+                  ...left,
+                  ...right,
+                ],
+              ],
+            ),
           );
         },
       ),
@@ -314,11 +309,14 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
       // with the other actions, so it is not shown twice (H8).
       margin: const EdgeInsets.only(bottom: 12),
     );
-    if (!widget.embedded) return card; // the reference is in the header
-    // Side panel (no header): "BOOKING DETAILS" and the reference above
-    // the card, as in the design.
+    return card;
+  }
+
+  /// Side panel (no app bar): "BOOKING DETAILS" and the reference at the
+  /// top left, above both columns (Figma).
+  Widget _panelHeading(Booking row) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'BOOKING DETAILS',
@@ -329,13 +327,12 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 12),
+          padding: const EdgeInsets.only(top: 4, bottom: 16),
           child: Text(
             'Ref ${row.referenceNo}',
             style: const TextStyle(color: AppColors.inkDark, fontSize: 18),
           ),
         ),
-        card,
       ],
     );
   }
@@ -359,7 +356,7 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
       return FilledButton.icon(
         onPressed: _busy ? null : _markPickedUp,
         icon: const Icon(Icons.outbox_outlined),
-        label: const Text('Mark picked up'),
+        label: const Text('Mark Pick-up'),
       );
     }
     if (BookingRules.canMarkReturned(booking)) {
@@ -484,33 +481,26 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
     );
   }
 
-  /// The booked items (shop-side redesign: its own "Item" card, as on the
-  /// customer details).
-  Widget _itemsSection(ShopBooking booking) {
+  /// Figma "Rental details": the item(s), then pick-up, return and event
+  /// dates in one card.
+  Widget _rentalSection(ShopBooking booking) {
+    final row = booking.booking;
     return DetailSection(
-      title: 'Item',
+      title: 'Rental details',
       icon: Icons.checkroom_outlined,
       children: [
-        if (booking.items.isEmpty) const Text('No items on this booking.'),
-        for (final item in booking.items)
-          DetailRow(
-            label: '${item.name} (${item.type.label}, size ${item.size})',
-            value: Formatters.peso(item.price),
-          ),
-      ],
-    );
-  }
-
-  /// Pick-up, event and return dates ("Rental schedule", as on the
-  /// customer details).
-  Widget _scheduleSection(Booking row) {
-    return DetailSection(
-      title: 'Rental schedule',
-      icon: Icons.event_outlined,
-      children: [
+        DetailRow(
+          label: 'Item',
+          value: booking.items.isEmpty
+              ? 'No items on this booking.'
+              : [
+                  for (final item in booking.items)
+                    '${item.name} (size ${item.size})',
+                ].join('\n'),
+        ),
         DetailRow(label: 'Pick-up', value: Formatters.date(row.pickupDate)),
-        DetailRow(label: 'Event', value: Formatters.date(row.eventDate)),
         DetailRow(label: 'Return', value: Formatters.date(row.returnDate)),
+        DetailRow(label: 'Event Date', value: Formatters.date(row.eventDate)),
       ],
     );
   }
@@ -552,8 +542,20 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           ),
         if (booking.termsSnapshot != null)
           Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.maroon,
+                backgroundColor: const Color(0xFFFBE9EB),
+                side: const BorderSide(color: AppColors.maroon, width: 0.8),
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                textStyle: const TextStyle(fontSize: 12),
+              ),
+              iconAlignment: IconAlignment.end,
               onPressed: () => showSignedAgreement(
                 context,
                 snapshot: booking.termsSnapshot!,
@@ -562,8 +564,8 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
                 version: version,
                 customerFullName: booking.customerFullName,
               ),
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('View signed agreement'),
+              icon: const Icon(Icons.arrow_forward, size: 16),
+              label: const Text('View Agreement'),
             ),
           ),
       ],
@@ -648,7 +650,7 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           BookingRules.canRecordPayment(booking))
         OutlinedButton(
           onPressed: _busy ? null : _markPickedUp,
-          child: const Text('Mark picked up'),
+          child: const Text('Mark Pick-up'),
         ),
       if (BookingRules.canCancel(booking))
         OutlinedButton(
@@ -666,6 +668,53 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
         ),
     ];
     if (primary == null && secondary.isEmpty) return null;
+
+    // Figma "Bookings Details" (side panel): one slim bar, the balance on
+    // the left and compact buttons on the right.
+    if (widget.embedded) {
+      final message =
+          BookingRules.canMarkPickedUp(booking) && booking.balance > 0
+          ? 'Collect the ${Formatters.peso(booking.balance)} balance before '
+                'releasing the items.'
+          : null;
+      return Material(
+        color: Colors.white,
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(0xFFEDE7E7))),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (message != null) ...[
+                Text(
+                  message,
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+              ],
+              Row(
+                children: [
+                  _balanceSummary(booking),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [...secondary, ?primary],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return StickyActionBar(
       // Why the items cannot be released yet (H1, H9).

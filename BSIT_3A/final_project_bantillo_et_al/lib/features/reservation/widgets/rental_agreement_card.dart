@@ -84,7 +84,6 @@ class RentalAgreementCard extends StatelessWidget {
             'Long sleeves size (optional)',
             maxLength: 20,
           ),
-        _field(note, 'Note (optional)', maxLength: 500, maxLines: 2),
         const SizedBox(height: 12),
       ],
     );

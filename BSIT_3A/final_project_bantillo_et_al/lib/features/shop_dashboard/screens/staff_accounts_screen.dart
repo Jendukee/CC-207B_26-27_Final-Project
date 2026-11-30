@@ -27,6 +27,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
@@ -198,25 +199,12 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
 
   /// Disabling asks first (red button).
   Future<bool> _confirmDisable(StaffMember member) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Disable account?'),
-        content: Text(StaffAccountsScreen.disableMessage(member.displayName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep active'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Disable account'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Disable account?',
+      message: StaffAccountsScreen.disableMessage(member.displayName),
+      cancelLabel: 'Keep active',
+      confirmLabel: 'Disable account',
     );
     return confirmed == true;
   }

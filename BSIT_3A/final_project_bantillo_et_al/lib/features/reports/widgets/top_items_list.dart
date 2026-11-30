@@ -18,70 +18,83 @@ class TopItemsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final top = items.isEmpty ? 1 : items.first.rentals;
+    // Figma: rank pills in two columns (one column when narrow), filled
+    // down the first column first.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth >= 560 ? 2 : 1;
+        final perColumn = (items.length / columns).ceil();
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var c = 0; c < columns; c++) ...[
+              if (c > 0) const SizedBox(width: 32),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (
+                      var i = c * perColumn;
+                      i < items.length && i < (c + 1) * perColumn;
+                      i++
+                    )
+                      _pill(i),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                // Rank badge: gold for #1 (with the number, not color alone).
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: i == 0
-                      ? AppColors.gold
-                      : theme.colorScheme.secondaryContainer,
-                  child: Text(
-                    '${i + 1}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: i == 0
-                          ? AppColors.textPrimary
-                          : theme.colorScheme.onSecondaryContainer,
-                    ),
-                  ),
+  /// "(1) Red Beaded Ballgown      3 rentals" in a pink pill.
+  Widget _pill(int i) {
+    final item = items[i];
+    return Semantics(
+      label:
+          'Rank ${i + 1}: ${item.name}, ${item.rentals} '
+          '${item.rentals == 1 ? 'rental' : 'rentals'}',
+      excludeSemantics: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7E8E8),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2B5B9)),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: AppColors.maroon,
+              child: Text(
+                '${i + 1}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(items[i].name, style: theme.textTheme.bodyLarge),
-                      Text(
-                        [
-                          items[i].type.label,
-                          if (items[i].size.isNotEmpty) 'size ${items[i].size}',
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(
-                        value: top == 0 ? 0 : items[i].rentals / top,
-                        minHeight: 6,
-                        color: AppColors.maroon,
-                        backgroundColor: AppColors.maroon.withValues(
-                          alpha: 0.12,
-                        ),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '${items[i].rentals} '
-                  '${items[i].rentals == 1 ? 'rental' : 'rentals'}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-      ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                item.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF4A4446), fontSize: 18),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${item.rentals} ${item.rentals == 1 ? 'rental' : 'rentals'}',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

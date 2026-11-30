@@ -19,6 +19,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/config/rental_terms.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
@@ -87,23 +88,12 @@ class _CustomerBookingDetailsScreenState
   }
 
   Future<void> _confirmCancel() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep booking'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Cancel booking'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Are you sure you want to cancel this booking?',
+      message: 'This action cannot be undone.',
+      cancelLabel: 'Keep booking',
+      confirmLabel: 'Cancel booking',
     );
     if (ok != true) return;
 

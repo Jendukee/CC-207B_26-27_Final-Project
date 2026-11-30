@@ -31,11 +31,9 @@ import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
-import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
+import 'package:orange150_rental/core/widgets/shop_modal.dart';
 import 'package:orange150_rental/features/shop_bookings/models/booking_rules.dart';
 import 'package:orange150_rental/features/shop_bookings/models/payment_rules.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking.dart';
@@ -231,30 +229,29 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         _canPay(booking.booking); // 0019: penalty payments too
     return Theme(
       data: staffFormTheme(Theme.of(context)),
+      // Figma "Record Payments": a modal (ShopModalPage) with a white
+      // header, one card and a footer with the balance after this payment.
       child: Scaffold(
-        backgroundColor: AppColors.blush, // staff page color (Figma)
-        // Customer redesign 2: shared header with the Orange 150 mark (H4).
-        appBar: const BrandAppBar(
-          title: 'Record Payment',
-          backgroundColor: AppColors.maroonDeep, // as on the Dashboard
-          showLogo: false, // no hanger mark on staff headers
-        ),
+        backgroundColor: Colors.white,
+        appBar: const ShopModalHeader(title: 'Record Payments'),
         body: _buildBody(),
-        // Customer redesign: the shared sticky bottom bar keeps Save payment
-        // visible above the keyboard (same widget as the customer checkout).
         bottomNavigationBar: showForm
-            ? StickyActionBar(
-                // Phase 2: the live balance after this payment on the left.
-                leading: _balanceAfterSummary(booking.booking),
-                action: FilledButton.icon(
+            ? ShopModalFooter(
+                // 0019: the penalty left when paying a penalty.
+                label: _isPenalty
+                    ? 'Penalty after this payment'
+                    : 'Balance after this payment',
+                amount: _balanceAfter(booking.booking),
+                onCancel: _submitting ? () {} : null,
+                action: FilledButton(
                   onPressed: _submitting ? null : _submit,
-                  icon: _submitting
+                  style: ShopModalFooter.primaryStyle,
+                  child: _submitting
                       ? const SizedBox.square(
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.save_outlined),
-                  label: Text(_submitting ? 'Saving...' : 'Save payment'),
+                      : const Text('Save Payment'),
                 ),
               )
             : null,
@@ -299,26 +296,40 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             children: [
-              _summary(booking),
-              // Phase 2: the form fields in one white card.
-              SectionCard(
-                title: 'Payment',
-                icon: Icons.payments_outlined,
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _kindPicker(row),
-                    const SizedBox(height: 16),
-                    _amountField(row),
-                    const SizedBox(height: 16),
-                    _methodField(),
-                  ],
-                ),
+              // Figma: the summary and the form in one card.
+              ShopModalCard(
+                children: [
+                  ..._summary(booking),
+                  const ShopModalHeading(
+                    'Payment',
+                    icon: Icons.payments_outlined,
+                  ),
+                  _kindPicker(row),
+                  const SizedBox(height: 16),
+                  // Amount and method side by side when there is room.
+                  LayoutBuilder(
+                    builder: (context, box) => box.maxWidth >= 420
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _amountField(row)),
+                              const SizedBox(width: 16),
+                              Expanded(child: _methodField()),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _amountField(row),
+                              const SizedBox(height: 16),
+                              _methodField(),
+                            ],
+                          ),
+                  ),
+                ],
               ),
-              _runningBalance(row),
               if (_submitError != null) ...[
                 const SizedBox(height: 16),
                 NoticeBox(
@@ -335,40 +346,69 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     );
   }
 
-  /// Booking reference, customer and current amounts.
-  Widget _summary(ShopBooking booking) {
+  /// Booking reference, customer and current amounts (Figma: label on
+  /// the left, value in a second column).
+  List<Widget> _summary(ShopBooking booking) {
     final row = booking.booking;
-    return DetailSection(
-      title: row.referenceNo,
-      icon: Icons.receipt_outlined,
-      children: [
-        DetailRow(label: 'Customer', value: booking.customerName),
-        DetailRow(label: 'Payment option', value: row.paymentOption.label),
-        DetailRow(label: 'Total', value: Formatters.peso(row.totalAmount)),
-        DetailRow(label: 'Paid so far', value: Formatters.peso(row.amountPaid)),
-        DetailRow(
-          label: 'Balance',
-          value: Formatters.peso(row.balance),
-          emphasize: !_isPenalty,
-        ),
-        // 0019: the return penalty, when paying it.
-        if (_isPenalty) ...[
-          DetailRow(
-            label: 'Penalty total',
-            value: Formatters.peso(row.penaltyTotal),
-          ),
-          DetailRow(
-            label: 'Penalty paid',
-            value: Formatters.peso(row.penaltyPaid),
-          ),
-          DetailRow(
-            label: 'Penalty due',
-            value: Formatters.peso(row.penaltyDue),
-            emphasize: true,
+    return [
+      Row(
+        children: [
+          const Icon(Icons.receipt_long_outlined, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              row.referenceNo,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
           ),
         ],
+      ),
+      const SizedBox(height: 6),
+      _line('Customer', booking.customerName),
+      _line('Payment Option', row.paymentOption.label),
+      _line('Total', Formatters.peso(row.totalAmount)),
+      _line(
+        'Paid so far',
+        Formatters.peso(row.amountPaid),
+        color: AppColors.maroon,
+      ),
+      _line('Balance', Formatters.peso(row.balance)),
+      ..._penaltyLines(row),
+    ];
+  }
+
+  /// One summary line.
+  Widget _line(String label, String value, {Color? color}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: TextStyle(color: color, fontSize: 13)),
+        ),
       ],
-    );
+    ),
+  );
+
+  /// 0019: the return penalty, when paying it.
+  List<Widget> _penaltyLines(Booking row) {
+    return [
+      if (_isPenalty) ...[
+        _line('Penalty total', Formatters.peso(row.penaltyTotal)),
+        _line('Penalty paid', Formatters.peso(row.penaltyPaid)),
+        _line(
+          'Penalty due',
+          Formatters.peso(row.penaltyDue),
+          color: AppColors.deepRed,
+        ),
+      ],
+    ];
   }
 
   /// Full / down / balance. Kinds that do not apply are disabled.
@@ -379,7 +419,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Payment kind', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          'Choose your mode of payment',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const SizedBox(height: 8),
         // Figma toggle buttons; kinds that do not apply are disabled.
         StaffChoiceGroup<PaymentKind>(
@@ -438,7 +481,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   Widget _methodField() {
     return DropdownButtonFormField<PaymentMethod>(
       initialValue: _method,
-      decoration: const InputDecoration(labelText: 'Payment method'),
+      decoration: const InputDecoration(labelText: 'Payment Method'),
       items: [
         for (final method in PaymentMethod.values)
           DropdownMenuItem(value: method, child: Text(method.label)),
@@ -463,58 +506,6 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     return PaymentRules.balance(
       total: row.totalAmount,
       paid: row.amountPaid + (amount > 0 ? amount : 0),
-    );
-  }
-
-  /// "Balance after ₱X" on the left of the sticky bar (Phase 2).
-  Widget _balanceAfterSummary(Booking row) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _isPenalty ? 'Penalty after' : 'Balance after', // 0019
-          style: theme.textTheme.bodySmall,
-        ),
-        Text(
-          Formatters.peso(_balanceAfter(row)),
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: AppColors.maroon,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// "Balance after this payment: ₱X", updated live.
-  Widget _runningBalance(Booking row) {
-    final after = _balanceAfter(row);
-    final theme = Theme.of(context);
-    return Card(
-      color: AppColors.goldTint,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                _isPenalty // 0019
-                    ? 'Penalty due after this payment'
-                    : 'Balance after this payment',
-                style: theme.textTheme.bodyLarge,
-              ),
-            ),
-            Text(
-              Formatters.peso(after),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

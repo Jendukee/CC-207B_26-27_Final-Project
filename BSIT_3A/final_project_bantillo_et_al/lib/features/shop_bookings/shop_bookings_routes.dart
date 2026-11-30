@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/router/navigator_keys.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
+import 'package:orange150_rental/core/widgets/shop_modal.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking_filter.dart';
 import 'package:orange150_rental/features/shop_bookings/screens/record_payment_screen.dart';
 import 'package:orange150_rental/features/shop_bookings/screens/shop_booking_details_screen.dart';
@@ -41,14 +42,19 @@ final List<RouteBase> shopBookingsRoutes = [
         // full-screen checklists, and pushing a shell page from there
         // crashed with duplicate page keys ("!keyReservation.contains").
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => RecordPaymentScreen(
-          bookingId: state.pathParameters['bookingId']!,
-          // 0019: ?kind=penalty pre-selects the Penalty kind.
-          initialKind:
-              state.uri.queryParameters[RecordPaymentScreen.kindParam] ==
-                  PaymentKind.penalty.dbValue
-              ? PaymentKind.penalty
-              : null,
+        // Figma "Record Payments": a dialog on wide screens.
+        pageBuilder: (context, state) => ShopModalPage<Object?>(
+          key: state.pageKey,
+          name: state.name,
+          child: RecordPaymentScreen(
+            bookingId: state.pathParameters['bookingId']!,
+            // 0019: ?kind=penalty pre-selects the Penalty kind.
+            initialKind:
+                state.uri.queryParameters[RecordPaymentScreen.kindParam] ==
+                    PaymentKind.penalty.dbValue
+                ? PaymentKind.penalty
+                : null,
+          ),
         ),
       ),
     ],

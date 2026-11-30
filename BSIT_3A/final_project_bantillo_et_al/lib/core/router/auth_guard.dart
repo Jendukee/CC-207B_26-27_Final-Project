@@ -96,9 +96,13 @@ abstract final class AuthGuard {
     }
 
     final needsStaff = _isUnder(path, RoutePaths.shopPrefix);
+    // The My Bookings tab itself shows guests a sign-in prompt inside the
+    // shell (bottom bar kept), like Profile; its booking pages still
+    // need sign-in.
     final needsSignIn =
         needsStaff ||
-        RoutePaths.signInRequiredPrefixes.any((p) => _isUnder(path, p));
+        (path != RoutePaths.myBookings &&
+            RoutePaths.signInRequiredPrefixes.any((p) => _isUnder(path, p)));
 
     // 3. Guests must sign in first.
     if (needsSignIn && !session.isSignedIn) {

@@ -23,6 +23,9 @@ import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/empty_view.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
+import 'package:orange150_rental/features/catalog/models/item_filter.dart';
+import 'package:orange150_rental/features/catalog/services/catalog_service.dart';
+import 'package:orange150_rental/features/catalog/widgets/filter_sheet.dart';
 import 'package:orange150_rental/features/inventory/services/inventory_service.dart';
 import 'package:orange150_rental/features/inventory/widgets/inventory_item_card.dart';
 import 'package:orange150_rental/shared/models/item.dart';
@@ -41,6 +44,12 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
 
   List<Item> _items = [];
   ItemCondition? _selectedCondition;
+
+  /// Funnel filter (Figma): type, age group, size, price and event date.
+  ItemFilter _filter = const ItemFilter();
+
+  /// Ids of items free on the filter's event date; null when no date.
+  Set<String>? _freeIds;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -104,8 +113,67 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           ? item.condition != ItemCondition.retired
           : item.condition == _selectedCondition;
 
-      return matchesSearch && matchesCondition;
+      final matchesFunnel =
+          _filter.matches(item) &&
+          (_freeIds == null || _freeIds!.contains(item.id));
+
+      return matchesSearch && matchesCondition && matchesFunnel;
     }).toList();
+  }
+
+  /// Sizes items have, per age group (for the filter's Size chips).
+  Map<AgeGroup, List<String>> get _sizesByAge {
+    final map = <AgeGroup, Set<String>>{};
+    for (final item in _items) {
+      if (item.size.trim().isEmpty) continue;
+      map.putIfAbsent(item.ageGroup, () => <String>{}).add(item.size.trim());
+    }
+    return {for (final e in map.entries) e.key: e.value.toList()..sort()};
+  }
+
+  /// Opens the funnel filter; an event date keeps only items free then.
+  Future<void> _openFilter() async {
+    // A card under the button on wide screens (Figma), a bottom sheet on
+    // phones.
+    final result = MediaQuery.sizeOf(context).width >= 600
+        ? await showFilterPopover(
+            context,
+            current: _filter,
+            sizesByAge: _sizesByAge,
+          )
+        : await showFilterSheet(
+            context,
+            current: _filter,
+            sizesByAge: _sizesByAge,
+          );
+    if (result == null || !mounted) return;
+    Set<String>? free;
+    if (result.eventDate != null) {
+      try {
+        final items = await CatalogService().searchItems(
+          ItemFilter(eventDate: result.eventDate),
+        );
+        free = {for (final item in items) item.id};
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyErrorMessage(
+                e,
+                fallback: 'Could not check the event date. Try again.',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _filter = result;
+      _freeIds = free;
+    });
   }
 
   /// Opens the item form through go_router (UI audit #30), so the address
@@ -156,7 +224,11 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
             ? () => _openForm()
             : () {
                 _searchController.clear();
-                setState(() => _selectedCondition = null);
+                setState(() {
+                  _selectedCondition = null;
+                  _filter = const ItemFilter();
+                  _freeIds = null;
+                });
               },
       );
     }
@@ -169,7 +241,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            padding: const EdgeInsets.fromLTRB(32, 16, 32, 96),
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) => SliverGrid.builder(
                 gridDelegate: inventoryGridDelegate(
@@ -212,87 +284,48 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           ),
         ],
       ),
-      // Figma "Inventory": page heading with Add item, a bordered search
-      // field, condition buttons with the item count, then the grid.
+      // Figma "Inventory": a floating Add item button over the grid.
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        backgroundColor: AppColors.maroon,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        icon: const Icon(Icons.add),
+        label: const Text('Add item'),
+      ),
+      // Figma "Inventory": the search field with the filter button,
+      // condition buttons with the item count, then the grid.
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+            padding: const EdgeInsets.fromLTRB(32, 32, 32, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: 12,
+                Row(
                   children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Inventory',
-                          style: TextStyle(
-                            color: AppColors.inkDark,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.75,
+                    Expanded(child: _searchField()),
+                    const SizedBox(width: 8),
+                    // Figma: a maroon funnel button; the badge counts the
+                    // filters in use.
+                    Badge(
+                      isLabelVisible: _filter.activeCount > 0,
+                      label: Text('${_filter.activeCount}'),
+                      child: IconButton.filled(
+                        tooltip: 'Filter items',
+                        onPressed: _isLoading ? null : _openFilter,
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.maroon,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(52, 52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'A collection for every special occasion.',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => _openForm(),
-                      icon: const Icon(Icons.add, size: 20),
-                      label: const Text('Add item'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.maroon,
-                        minimumSize: const Size(0, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        icon: const Icon(Icons.filter_alt_outlined),
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    // UI audit #29: a label for screen readers and a hint.
-                    labelText: 'Search inventory',
-                    hintText: 'Search your collection...',
-                    floatingLabelBehavior: FloatingLabelBehavior.never,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                            icon: const Icon(Icons.clear),
-                          )
-                        : null,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: AppColors.outlineSoft,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.maroon),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 16),
                 // UI audit #30: one tap, all options visible. Chosen = solid
@@ -331,6 +364,39 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           ),
           Expanded(child: _buildBody()),
         ],
+      ),
+    );
+  }
+
+  /// The bordered search field.
+  Widget _searchField() {
+    return TextField(
+      controller: _searchController,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        // UI audit #29: a label for screen readers and a hint.
+        labelText: 'Search inventory',
+        hintText: 'Search your collection...',
+        floatingLabelBehavior: FloatingLabelBehavior.never,
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _searchController.text.isNotEmpty
+            ? IconButton(
+                tooltip: 'Clear search',
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {});
+                },
+                icon: const Icon(Icons.clear),
+              )
+            : null,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.outlineSoft),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.maroon),
+        ),
       ),
     );
   }

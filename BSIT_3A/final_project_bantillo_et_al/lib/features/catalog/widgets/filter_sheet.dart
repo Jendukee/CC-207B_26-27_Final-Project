@@ -38,6 +38,37 @@ Future<ItemFilter?> showFilterSheet(
   );
 }
 
+/// The same filter as a card under the top-right corner (staff Inventory,
+/// Figma). Returns the new filter, or null if closed.
+Future<ItemFilter?> showFilterPopover(
+  BuildContext context, {
+  required ItemFilter current,
+  required Map<AgeGroup, List<String>> sizesByAge,
+}) {
+  return showDialog<ItemFilter>(
+    context: context,
+    barrierColor: Colors.black12,
+    builder: (_) => SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 150, 24, 24),
+          child: Material(
+            color: Colors.white,
+            elevation: 8,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              width: 400,
+              child: _FilterSheet(initial: current, sizesByAge: sizesByAge),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.initial, required this.sizesByAge});
 
@@ -154,26 +185,44 @@ class _FilterSheetState extends State<_FilterSheet> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    SizedBox(
-                      width: 200,
-                      child: OutlinedButton(
-                        onPressed: _pickDate,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          alignment: Alignment.centerLeft,
-                          foregroundColor: _draft.eventDate == null
-                              ? const Color(0xFF6B6162)
-                              : _ink,
-                          side: const BorderSide(color: Color(0xFF191718)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: _pickDate,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              alignment: Alignment.centerLeft,
+                              foregroundColor: _draft.eventDate == null
+                                  ? const Color(0xFF6B6162)
+                                  : _ink,
+                              side: const BorderSide(color: Color(0xFF191718)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              textStyle: const TextStyle(fontSize: 13),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _draft.eventDate == null
+                                        ? 'Event date'
+                                        : Formatters.date(_draft.eventDate!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 18,
+                                  color: _ink,
+                                ),
+                              ],
+                            ),
                           ),
-                          textStyle: const TextStyle(fontSize: 13),
-                        ),
-                        child: Text(
-                          _draft.eventDate == null
-                              ? 'Event date'
-                              : Formatters.date(_draft.eventDate!),
                         ),
                       ),
                     ),
