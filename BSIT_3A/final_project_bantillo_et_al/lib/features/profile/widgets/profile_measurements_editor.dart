@@ -126,8 +126,10 @@ class _ProfileMeasurementsEditorState
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: '${entry.value.$1} (optional)',
+                    hintText: Validators.measurementHints[entry.key],
                     suffixText: 'in',
                   ),
                   validator: (value) => Validators.numberRange(
@@ -136,6 +138,7 @@ class _ProfileMeasurementsEditorState
                     max: entry.value.$3,
                     fieldName: entry.value.$1,
                     isRequired: false,
+                    unit: 'inches',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -146,6 +149,7 @@ class _ProfileMeasurementsEditorState
                 maxLines: 2,
                 decoration: const InputDecoration(
                   labelText: 'Notes (optional)',
+                  hintText: 'e.g. Prefers a looser fit at the waist',
                   alignLabelWithHint: true,
                 ),
               ),

@@ -111,6 +111,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Reason (optional)',
+                hintText: 'e.g. I no longer use the app',
                 alignLabelWithHint: true,
               ),
             ),

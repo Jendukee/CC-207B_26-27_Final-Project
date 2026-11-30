@@ -177,6 +177,7 @@ class _AddStaffSheetState extends State<AddStaffSheet> {
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: const InputDecoration(
                       labelText: 'Full name *',
+                      hintText: 'e.g. Maria Santos',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
                     validator: StaffName.validate,
@@ -192,6 +193,7 @@ class _AddStaffSheetState extends State<AddStaffSheet> {
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: const InputDecoration(
                       labelText: 'Email *',
+                      hintText: 'e.g. maria@example.com',
                       prefixIcon: Icon(Icons.mail_outline),
                     ),
                     validator: StaffEmail.validate,

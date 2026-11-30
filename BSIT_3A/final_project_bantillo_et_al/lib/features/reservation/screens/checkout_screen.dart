@@ -846,7 +846,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                hintText: 'Anything the shop should know (optional)',
+                hintText: 'e.g. I will pick up after 3 PM (optional)',
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -971,7 +971,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.name],
               autovalidateMode: AutovalidateMode.onUserInteraction,
-              decoration: const InputDecoration(labelText: 'Full name *'),
+              decoration: const InputDecoration(
+                labelText: 'Full name *',
+                hintText: 'e.g. Juan Dela Cruz',
+              ),
               validator: (v) => Validators.required(v, fieldName: 'Full name'),
             ),
             const SizedBox(height: 12),
@@ -982,6 +985,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               textCapitalization: TextCapitalization.words,
               autofillHints: const [AutofillHints.fullStreetAddress],
               maxLength: 200,
+              textInputAction: TextInputAction.done,
               onChanged: (_) => setModal(() {}),
               decoration: const InputDecoration(
                 labelText: 'Address (optional)',
@@ -1025,9 +1029,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 inputFormatters: Validators.measurementFormatters,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
+                textInputAction: TextInputAction.next,
                 onChanged: (_) => setModal(() {}),
                 decoration: InputDecoration(
                   labelText: entry.value.$1,
+                  hintText: Validators.measurementHints[entry.key],
                   suffixText: 'in',
                 ),
                 validator: (v) => Validators.numberRange(
@@ -1036,6 +1042,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   max: entry.value.$3,
                   fieldName: entry.value.$1,
                   isRequired: false,
+                  unit: 'inches',
                 ),
               ),
               const SizedBox(height: 8),
@@ -1047,6 +1054,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               onChanged: (_) => setModal(() {}),
               decoration: const InputDecoration(
                 labelText: 'Fitting notes (optional)',
+                hintText: 'e.g. Prefers a looser fit at the waist',
               ),
             ),
             CheckboxListTile(

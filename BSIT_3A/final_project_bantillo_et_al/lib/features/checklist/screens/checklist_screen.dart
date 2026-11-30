@@ -633,6 +633,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       decoration: InputDecoration(
         labelText: label,
         prefixText: '₱ ',
+        hintText: 'e.g. 300.00',
         helperText: helper,
         helperMaxLines: 2,
       ),

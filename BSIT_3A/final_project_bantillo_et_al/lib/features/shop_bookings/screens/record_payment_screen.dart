@@ -459,6 +459,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       decoration: InputDecoration(
         labelText: 'Amount',
         prefixText: '₱ ',
+        hintText: 'e.g. 1500.00',
         helperText: fixed
             ? 'Set by the payment kind.'
             : _isPenalty

@@ -77,6 +77,7 @@ class SignAndSubmitFields extends StatelessWidget {
           onChanged: (_) => onChanged(),
           decoration: const InputDecoration(
             labelText: 'Type your full name to sign *',
+            hintText: 'e.g. Juan Dela Cruz',
             helperText: 'Same as the full name in Contact details',
           ),
           validator: (value) =>

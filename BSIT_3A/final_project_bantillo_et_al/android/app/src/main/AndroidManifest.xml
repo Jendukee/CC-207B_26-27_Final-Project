@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds need this to reach Supabase (debug adds it by itself). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="orange150_rental"
+        android:label="Orange 150"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
