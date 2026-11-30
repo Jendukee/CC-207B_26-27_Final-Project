@@ -43,8 +43,11 @@ class SignInPrompt extends StatelessWidget {
             children: [
               // Figma guest Profile: large tan person icon, centered text,
               // wide maroon button.
-              const Icon(Icons.account_circle_outlined,
-                  size: 80, color: Color(0xFFD9915A)),
+              const Icon(
+                Icons.account_circle_outlined,
+                size: 80,
+                color: Color(0xFFD9915A),
+              ),
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 24),
@@ -74,8 +77,10 @@ class SignInPrompt extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => context.goNamed(RouteNames.register,
-                    queryParameters: query),
+                onPressed: () => context.goNamed(
+                  RouteNames.register,
+                  queryParameters: query,
+                ),
                 child: const Text('Create an account'),
               ),
               if (showStaffLink) ...[

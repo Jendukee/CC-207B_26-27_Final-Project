@@ -7,8 +7,11 @@ import 'package:intl/intl.dart';
 
 /// Formatting helpers for money and dates.
 abstract final class Formatters {
-  static final NumberFormat _peso =
-      NumberFormat.currency(locale: 'en', symbol: '₱', decimalDigits: 2);
+  static final NumberFormat _peso = NumberFormat.currency(
+    locale: 'en',
+    symbol: '₱',
+    decimalDigits: 2,
+  );
   static final DateFormat _date = DateFormat('MMM d, y');
   static final DateFormat _dateTime = DateFormat('MMM d, y h:mm a');
   static final DateFormat _iso = DateFormat('yyyy-MM-dd');

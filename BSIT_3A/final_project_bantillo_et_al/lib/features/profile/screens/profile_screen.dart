@@ -24,7 +24,6 @@ import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/sign_in_prompt.dart';
 import 'package:orange150_rental/features/profile/models/profile_data.dart';
 import 'package:orange150_rental/features/profile/profile_routes.dart';
@@ -196,7 +195,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final session = SessionController.instance;
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      // Figma "Customer Profile": white page, outlined cards.
+      backgroundColor: Colors.white,
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
         backgroundColor: CustomerColors.header,
@@ -261,16 +261,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: ListView(
         children: [
           if (_busy) const LinearProgressIndicator(),
-          // Header.
-          Container(
-            color: AppColors.maroon,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+          // Header: name and mobile on the white page (Figma).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 30,
-                  backgroundColor: AppColors.goldTint,
-                  foregroundColor: AppColors.maroon,
+                  backgroundColor: CustomerColors.page,
+                  foregroundColor: CustomerColors.brand,
                   child: Text(
                     name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
                     style: theme.textTheme.headlineSmall,
@@ -283,13 +282,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Text(
                         name.isEmpty ? 'Add your name' : name,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: AppColors.onMaroon,
-                        ),
+                        style: theme.textTheme.titleLarge,
                       ),
                       Text(
                         phone.isEmpty ? 'No mobile number yet' : phone,
-                        style: const TextStyle(color: AppColors.onMaroon),
+                        style: const TextStyle(color: CustomerColors.textMuted),
                       ),
                     ],
                   ),
@@ -299,28 +296,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
 
           // Booking shortcuts with counts.
-          SectionCard(
-            title: 'My bookings',
+          _OutlinedCard(
             margin: gap,
-            trailing: TextButton(
-              onPressed: () => context.goNamed(RouteNames.myBookings),
-              child: const Text('View all'),
-            ),
-            child: FutureBuilder<Map<CustomerBookingTab, int>>(
-              future: _countsFuture,
-              builder: (context, snapshot) {
-                final counts = snapshot.data ?? const {};
-                return Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    for (final tab in CustomerBookingTab.values)
-                      Expanded(child: _shortcut(tab, counts[tab] ?? 0, theme)),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'My Bookings',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.black87,
+                      ),
+                      onPressed: () => context.goNamed(RouteNames.myBookings),
+                      child: const Text('View All ›'),
+                    ),
                   ],
-                );
-              },
+                ),
+                _bookingCounts(theme),
+              ],
             ),
           ),
 
-          SectionCard(
+          _OutlinedCard(
             margin: gap,
             padding: EdgeInsets.zero,
             child: Column(
@@ -368,7 +374,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          SectionCard(
+          // Help Desk (Figma "Customer Help").
+          _OutlinedCard(
+            margin: gap,
+            padding: EdgeInsets.zero,
+            child: _tile(
+              Icons.help_outline,
+              'Help & Support',
+              'How renting works, FAQs and shop contact',
+              () => context.pushNamed(ProfileRoutes.helpName),
+            ),
+          ),
+
+          _OutlinedCard(
             margin: gap,
             padding: EdgeInsets.zero,
             child: ListTile(
@@ -383,6 +401,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
         ],
       ),
+    );
+  }
+
+  Widget _bookingCounts(ThemeData theme) {
+    return FutureBuilder<Map<CustomerBookingTab, int>>(
+      future: _countsFuture,
+      builder: (context, snapshot) {
+        final counts = snapshot.data ?? const {};
+        return Row(
+          children: [
+            for (final tab in CustomerBookingTab.values)
+              Expanded(child: _shortcut(tab, counts[tab] ?? 0, theme)),
+          ],
+        );
+      },
     );
   }
 
@@ -450,4 +483,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     trailing: const Icon(Icons.chevron_right),
     onTap: _busy ? null : onTap,
   );
+}
+
+/// White card with a thin grey outline and rounded corners (Figma).
+class _OutlinedCard extends StatelessWidget {
+  const _OutlinedCard({
+    required this.child,
+    this.margin = EdgeInsets.zero,
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 8, 12),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: CustomerColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
 }

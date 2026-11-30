@@ -45,6 +45,7 @@ import 'package:orange150_rental/core/widgets/booking_status_card.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
+import 'package:orange150_rental/core/widgets/payment_proof.dart';
 import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
 import 'package:orange150_rental/features/shop_bookings/models/booking_rules.dart';
 import 'package:orange150_rental/features/shop_bookings/models/payment_rules.dart';
@@ -590,6 +591,19 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
           label: 'Status',
           value: BookingRules.paymentStatusLabel(booking),
         ),
+        // 0022: the customer's GCash / bank screenshot. Check the amount,
+        // then use Record payment; the screenshot alone does not pay.
+        if (booking.hasPaymentProof) ...[
+          const SizedBox(height: 8),
+          Text(
+            booking.paymentProofAt == null
+                ? 'Payment screenshot'
+                : 'Payment screenshot · sent '
+                      '${Formatters.dateTime(booking.paymentProofAt!.toLocal())}',
+          ),
+          const SizedBox(height: 4),
+          PaymentProofImage(path: booking.paymentProofPath!),
+        ],
       ],
     );
   }

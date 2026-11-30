@@ -26,6 +26,7 @@ import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/widgets/status_chip.dart';
 import 'package:orange150_rental/features/shop_bookings/models/booking_rules.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking.dart';
+import 'package:orange150_rental/shared/models/booking_status.dart';
 
 /// A card summarizing one booking.
 class ShopBookingCard extends StatelessWidget {
@@ -156,6 +157,31 @@ class ShopBookingCard extends StatelessWidget {
                                     '${Formatters.peso(row.penaltyDue)}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: AppColors.deepRed,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          // 0022: the customer sent a payment screenshot
+                          // that staff have not recorded yet.
+                          if (row.hasPaymentProof &&
+                              row.status == BookingStatus.pending) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 16,
+                                  color: AppColors.success,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'Payment screenshot sent',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: AppColors.success,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),

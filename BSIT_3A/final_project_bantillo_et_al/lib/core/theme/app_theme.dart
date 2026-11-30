@@ -17,22 +17,23 @@ abstract final class AppTheme {
 
   /// The light theme (the app has no dark theme yet).
   static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.maroon,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.maroon,
-      onPrimary: AppColors.onMaroon,
-      secondary: AppColors.gold,
-      onSecondary: AppColors.textPrimary,
-      secondaryContainer: AppColors.goldTint,
-      onSecondaryContainer: AppColors.textPrimary,
-      error: AppColors.deepRed,
-      onError: Colors.white,
-      surface: AppColors.background,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.maroon,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.maroon,
+          onPrimary: AppColors.onMaroon,
+          secondary: AppColors.gold,
+          onSecondary: AppColors.textPrimary,
+          secondaryContainer: AppColors.goldTint,
+          onSecondaryContainer: AppColors.textPrimary,
+          error: AppColors.deepRed,
+          onError: Colors.white,
+          surface: AppColors.background,
+          onSurface: AppColors.textPrimary,
+          onSurfaceVariant: AppColors.textSecondary,
+        );
 
     final base = ThemeData(
       useMaterial3: true,
@@ -94,7 +95,9 @@ abstract final class AppTheme {
         indicatorColor: AppColors.goldTint,
         selectedIconTheme: IconThemeData(color: AppColors.maroon),
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }

@@ -34,7 +34,8 @@ Future<void> main() async {
     runApp(
       MissingEnvApp(
         missingKeys: const [],
-        detail: 'Supabase could not start. Check SUPABASE_URL and '
+        detail:
+            'Supabase could not start. Check SUPABASE_URL and '
             'SUPABASE_ANON_KEY in env.json.\n\n$error',
       ),
     );
