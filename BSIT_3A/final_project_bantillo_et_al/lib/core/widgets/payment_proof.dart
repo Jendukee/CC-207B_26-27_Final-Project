@@ -96,20 +96,30 @@ class _PaymentProofUploadState extends State<PaymentProofUpload> {
           const SizedBox(height: 8),
           PaymentProofImage(path: _booking.paymentProofPath!),
         ],
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _pick,
-          icon: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.upload_file),
-          label: Text(
-            _booking.hasPaymentProof
-                ? 'Replace screenshot'
-                : 'Upload payment screenshot',
+        const SizedBox(height: 10),
+        // Figma: a small outlined maroon "Upload" button, centered.
+        Center(
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _pick,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF751C2D),
+              side: const BorderSide(color: Color(0xFF751C2D), width: 0.8),
+              minimumSize: const Size(160, 36),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              textStyle: const TextStyle(fontSize: 12),
+            ),
+            icon: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_photo_alternate_outlined, size: 18),
+            label: Text(
+              _booking.hasPaymentProof ? 'Replace screenshot' : 'Upload',
+            ),
           ),
         ),
       ],
@@ -147,17 +157,25 @@ class _PaymentProofImageState extends State<PaymentProofImage> {
     context: context,
     builder: (context) => Dialog(
       insetPadding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      clipBehavior: Clip.antiAlias,
+      // The screenshot, with an X on its top right corner.
+      child: Stack(
         children: [
-          Flexible(
-            child: InteractiveViewer(
-              child: Image.network(url, semanticLabel: 'Payment screenshot'),
-            ),
+          InteractiveViewer(
+            child: Image.network(url, semanticLabel: 'Payment screenshot'),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: IconButton.filled(
+              tooltip: 'Close',
+              onPressed: () => Navigator.of(context).pop(),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.close),
+            ),
           ),
         ],
       ),

@@ -7,6 +7,7 @@
 import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/router/route_names.dart';
+import 'package:orange150_rental/core/widgets/shop_modal.dart';
 import 'package:orange150_rental/features/checklist/screens/release_checklist_screen.dart';
 import 'package:orange150_rental/features/checklist/screens/return_checklist_screen.dart';
 
@@ -15,13 +16,25 @@ final List<RouteBase> checklistRoutes = [
   GoRoute(
     path: RoutePaths.releaseChecklist,
     name: RouteNames.releaseChecklist,
-    builder: (context, state) =>
-        ReleaseChecklistScreen(bookingId: state.pathParameters['bookingId']!),
+    // Figma "Release Checklist": a dialog on wide screens.
+    pageBuilder: (context, state) => ShopModalPage<Object?>(
+      key: state.pageKey,
+      name: state.name,
+      child: ReleaseChecklistScreen(
+        bookingId: state.pathParameters['bookingId']!,
+      ),
+    ),
   ),
   GoRoute(
     path: RoutePaths.returnChecklist,
     name: RouteNames.returnChecklist,
-    builder: (context, state) =>
-        ReturnChecklistScreen(bookingId: state.pathParameters['bookingId']!),
+    // Figma "Returned Checklist": a dialog on wide screens.
+    pageBuilder: (context, state) => ShopModalPage<Object?>(
+      key: state.pageKey,
+      name: state.name,
+      child: ReturnChecklistScreen(
+        bookingId: state.pathParameters['bookingId']!,
+      ),
+    ),
   ),
 ];

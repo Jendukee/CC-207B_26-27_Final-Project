@@ -41,12 +41,9 @@ import 'package:orange150_rental/core/services/shop_settings_service.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
-import 'package:orange150_rental/core/widgets/sticky_action_bar.dart';
-import 'package:orange150_rental/core/widgets/status_chip.dart';
+import 'package:orange150_rental/core/widgets/shop_modal.dart';
 import 'package:orange150_rental/features/checklist/models/checklist_booking.dart';
 import 'package:orange150_rental/features/checklist/models/checklist_kind.dart';
 import 'package:orange150_rental/features/checklist/models/checklist_photo.dart';
@@ -354,15 +351,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   Widget build(BuildContext context) {
     return Theme(
       data: staffFormTheme(Theme.of(context)),
+      // Figma "Release Checklist" / "Returned Checklist": a modal
+      // (ShopModalPage) with one card and a footer.
       child: Scaffold(
-        // Shop-side redesign: light grey page under the white cards (H4).
-        backgroundColor: AppColors.blush, // staff page color (Figma)
-        // Customer redesign 2: shared header with the Orange 150 mark (H4).
-        appBar: BrandAppBar(
-          // Staff header: dark maroon, as on the Dashboard.
-          backgroundColor: AppColors.maroonDeep,
-          showLogo: false, // no hanger mark on staff headers
-          title: _isRelease ? 'Release Checklist' : 'Return Checklist',
+        backgroundColor: Colors.white,
+        appBar: ShopModalHeader(
+          title: _isRelease ? 'Release Checklist' : 'Returned Checklist',
         ),
         body: _buildBody(),
         bottomNavigationBar: _bottomBar(),
@@ -397,39 +391,32 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       );
     }
 
+    // Figma: every section in one card, top to bottom.
     return Form(
       key: _formKey,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final twoColumns =
-              constraints.maxWidth >= ChecklistScreen.twoColumnBreakpoint;
-          final left = [_summaryCard(booking), _inclusionsCard()];
-          final right = [
-            _notesCard(),
-            _photosCard(),
-            if (!_isRelease) _returnCard(),
-            _saveArea(booking),
-          ];
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: twoColumns
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Column(children: left)),
-                      const SizedBox(width: 16),
-                      Expanded(child: Column(children: right)),
-                    ],
-                  )
-                : Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: Column(children: [...left, ...right]),
-                    ),
-                  ),
-          );
-        },
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ShopModalCard(
+                  children: [
+                    _summaryCard(booking),
+                    _inclusionsCard(),
+                    _notesCard(),
+                    _photosCard(),
+                    if (!_isRelease) _returnCard(),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _saveArea(booking),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -437,17 +424,27 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   /// Booking reference, customer, date and (for release) the balance.
   Widget _summaryCard(ChecklistBooking booking) {
     final row = booking.booking;
-    final theme = Theme.of(context);
-    return _card(
-      title: row.referenceNo,
-      icon: Icons.receipt_outlined,
-      trailing: StatusChip.booking(row.status),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(booking.customerName, style: theme.textTheme.bodyLarge),
+        Row(
+          children: [
+            const Icon(Icons.receipt_long_outlined, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                row.referenceNo,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(booking.customerName),
         Text(
           _isRelease
               ? 'Pick-up: ${Formatters.date(row.pickupDate)}'
-              : 'Return due: ${Formatters.date(row.returnDate)}',
+              : 'Return Due: ${Formatters.date(row.returnDate)}',
         ),
         if (_isRelease && row.balance > 0) ...[
           const SizedBox(height: 12),
@@ -473,6 +470,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               ],
             ),
           ),
+        const Divider(height: 20, color: Colors.black54),
       ],
     );
   }
@@ -516,7 +514,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           maxLines: 3,
           maxLength: 1000,
           decoration: InputDecoration(
-            labelText: 'Condition notes (optional)',
+            labelText: 'Condition Notes (Optional)',
             hintText: _isRelease
                 ? 'e.g. Clean, no stains, zipper OK'
                 : 'e.g. Hem dirty, small tear on sleeve',
@@ -548,7 +546,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   Widget _returnCard() {
     final damageCharge = ChecklistRules.parsePenalty(_damageCharge.text);
     return _card(
-      title: 'Damage and penalty',
+      title: 'Damage and Penalty',
       icon: Icons.report_outlined,
       children: [
         TextFormField(
@@ -561,8 +559,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           decoration: InputDecoration(
             // Required once a damage charge is entered (0019).
             labelText: damageCharge > 0
-                ? 'Damage notes *'
-                : 'Damage notes (optional)',
+                ? 'Damage Notes *'
+                : 'Damage Notes (Optional)',
             hintText: 'e.g. Gloves not returned, wine stain on skirt',
           ),
           validator: (value) => ChecklistRules.validateDamageNotes(
@@ -660,23 +658,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  /// A titled card section. Customer redesign: drawn by the shared core
-  /// SectionCard so staff and customer cards look the same.
+  /// One titled section inside the modal's card (Figma).
   Widget _card({
     required String title,
     required IconData icon,
     required List<Widget> children,
-    Widget? trailing,
   }) {
-    return SectionCard(
-      title: title,
-      icon: icon,
-      trailing: trailing,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShopModalHeading(title, icon: icon),
+        ...children,
+      ],
     );
   }
 
@@ -696,39 +689,23 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     // Shop-side redesign (Phase 2): the amount that matters on the left,
     // like Record payment and the customer checkout (H1, H4): the balance
     // still owed at release, or the penalty being charged at return.
-    final theme = Theme.of(context);
     // 0019: on return, the live total of the late fee and damage charge.
     final amount = _isRelease ? booking.booking.balance : _totalPenalty;
-    return StickyActionBar(
+    return ShopModalFooter(
       message: _saving ? _progress : blockedReason,
-      leading: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _isRelease ? 'Balance' : 'Total penalty', // 0019 wording
-            style: theme.textTheme.bodySmall,
-          ),
-          Text(
-            Formatters.peso(amount),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: amount > 0 ? AppColors.deepRed : AppColors.success,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-      action: FilledButton.icon(
+      label: _isRelease ? 'Balance' : 'Penalty Fee',
+      amount: amount,
+      amountColor: amount > 0 ? AppColors.deepRed : AppColors.maroon,
+      onCancel: _saving ? () {} : null,
+      action: FilledButton(
         onPressed: !_saving && blockedReason == null ? _save : null,
-        icon: _saving
+        style: ShopModalFooter.primaryStyle,
+        child: _saving
             ? const SizedBox.square(
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Icon(
-                _isRelease ? Icons.outbox_outlined : Icons.assignment_return,
-              ),
-        label: Text(_isRelease ? 'Release items' : 'Mark returned'),
+            : Text(_isRelease ? 'Release Items' : 'Mark Returned'),
       ),
     );
   }

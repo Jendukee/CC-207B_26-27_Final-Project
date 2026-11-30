@@ -379,29 +379,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
         return Scaffold(
           backgroundColor: Colors.white,
-          // Figma "Checkout": white header, title and a close X.
+          // Figma "Checkout": white header, back arrow and title.
           appBar: AppBar(
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             foregroundColor: _ink,
             automaticallyImplyLeading: false,
-            titleSpacing: 24,
+            leading: IconButton(
+              tooltip: 'Back',
+              onPressed: _submitting ? null : () => context.pop(),
+              icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+            ),
+            titleSpacing: 0,
             title: const Text(
               'Checkout',
               style: TextStyle(
                 color: _ink,
-                fontSize: 16,
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            actions: [
-              IconButton(
-                tooltip: 'Close checkout',
-                onPressed: _submitting ? null : () => context.pop(),
-                icon: const Icon(Icons.close),
-              ),
-              const SizedBox(width: 8),
-            ],
             shape: const Border(bottom: BorderSide(color: Color(0xFFEDE7DF))),
           ),
           body: switch (snapshot.connectionState) {
@@ -443,14 +440,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         children: [
           Text(
             'Total ${Formatters.peso(total)}',
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: const TextStyle(color: _muted, fontSize: 11),
           ),
-          Text(
-            'Pay now ${Formatters.peso(now)}',
-            style: const TextStyle(
-              color: _price,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+          Text.rich(
+            TextSpan(
+              text: 'Pay now  ',
+              style: const TextStyle(color: _muted, fontSize: 13),
+              children: [
+                TextSpan(
+                  text: Formatters.peso(now),
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -469,7 +474,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Text('Submit request'),
+            : const Text('Confirm Reservation'),
       ),
     );
   }
@@ -553,6 +558,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           // Item.
           _card(
             title: 'Item',
+            icon: Icons.checkroom_outlined,
             child: Row(
               children: [
                 ClipRRect(
@@ -645,6 +651,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     icon: const Icon(Icons.close, size: 18),
                   ),
                 _outlineSmall(
+                  icon: Icons.calendar_month_outlined,
                   _fittingDate == null ? 'Choose date' : 'Change date',
                   _submitting ? null : () => _pickFittingDate(pickup),
                 ),
@@ -656,6 +663,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _card(
             child: Row(
               children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(Icons.straighten, size: 20, color: _ink),
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -686,6 +697,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
                 _outlineSmall(
+                  icon: Icons.edit_outlined,
                   'Edit Fitting',
                   _submitting ? null : _editMeasurements,
                 ),
@@ -696,6 +708,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           // Payment option and method.
           _card(
             title: 'Payment Option',
+            icon: Icons.account_balance_wallet_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -914,9 +927,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF751C2D),
-                        minimumSize: const Size.fromHeight(48),
+                        minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       child: const Text('Done'),
@@ -1055,7 +1072,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     StateSetter? refresh;
     final signKey = GlobalKey(debugLabel: 'signature');
     return _sheet(
-      title: 'Rental Agreement',
+      // Figma: the form itself is the heading; only the close X shows.
+      title: '',
       onDone: () {
         if (_signed) return true;
         refresh?.call(() => showErrors = true);
@@ -1136,7 +1154,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   /// White card with the soft grey border of the design.
-  Widget _card({String? title, Widget? trailing, required Widget child}) {
+  Widget _card({
+    String? title,
+    IconData? icon,
+    Widget? trailing,
+    required Widget child,
+  }) {
     return Container(
       margin: const EdgeInsets.fromLTRB(25, 0, 25, 10),
       padding: const EdgeInsets.fromLTRB(18, 12, 14, 14),
@@ -1151,6 +1174,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (title != null || trailing != null) ...[
             Row(
               children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 20, color: _ink),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
                     title ?? '',
@@ -1187,8 +1214,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   );
 
   /// Small outlined button ("Choose date", "Edit Fitting").
-  Widget _outlineSmall(String label, VoidCallback? onPressed) => OutlinedButton(
+  Widget _outlineSmall(
+    String label,
+    VoidCallback? onPressed, {
+    IconData? icon,
+  }) => OutlinedButton.icon(
     onPressed: onPressed,
+    icon: icon == null ? null : Icon(icon, size: 16),
     style: OutlinedButton.styleFrom(
       foregroundColor: Colors.black,
       minimumSize: const Size(0, 36),
@@ -1197,7 +1229,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       textStyle: const TextStyle(fontSize: 11),
     ),
-    child: Text(label),
+    label: Text(label),
   );
 
   /// One payment option card with a check box; the chosen one is maroon.

@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/config/rental_terms.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
@@ -153,25 +154,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// UI audit #17: asks before signing out (a destructive action).
   Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message:
           'You will need to sign in again to reserve or see your bookings.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Stay signed in'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+      cancelLabel: 'Stay signed in',
+      confirmLabel: 'Sign out',
     );
     if (confirmed != true || !mounted) return;
 
@@ -254,25 +243,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _content(ProfileData profile, ThemeData theme) {
     final name = profile.fullName.trim();
     final phone = profile.phone?.trim() ?? '';
-    const gap = EdgeInsets.fromLTRB(8, 8, 8, 0);
+    const gap = EdgeInsets.fromLTRB(12, 10, 12, 0);
 
     return RefreshIndicator(
       onRefresh: () async => _refresh(),
       child: ListView(
         children: [
           if (_busy) const LinearProgressIndicator(),
-          // Header: name and mobile on the white page (Figma).
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+          // Header card: initials, name (serif, Figma) and mobile.
+          _OutlinedCard(
+            margin: gap,
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: CustomerColors.page,
-                  foregroundColor: CustomerColors.brand,
-                  child: Text(
-                    name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-                    style: theme.textTheme.headlineSmall,
+                ExcludeSemantics(
+                  child: CircleAvatar(
+                    radius: 30,
+                    backgroundColor: AppColors.maroon,
+                    foregroundColor: Colors.white,
+                    child: Text(
+                      _initials(name),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -282,11 +277,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Text(
                         name.isEmpty ? 'Add your name' : name,
-                        style: theme.textTheme.titleLarge,
+                        style: const TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black,
+                        ),
                       ),
                       Text(
                         phone.isEmpty ? 'No mobile number yet' : phone,
-                        style: const TextStyle(color: CustomerColors.textMuted),
+                        style: const TextStyle(
+                          color: CustomerColors.textMuted,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -339,7 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Gowns and suits you saved',
                   () => context.go(RoutePaths.favoritesFull),
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, color: _divider),
                 _tile(
                   Icons.straighten,
                   'Measurements',
@@ -348,7 +351,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : 'Not saved yet',
                   () => _editMeasurements(profile),
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, color: _divider),
                 _tile(
                   Icons.contact_phone_outlined,
                   'Contact details',
@@ -356,14 +359,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _contactSummary(phone, profile.address),
                   () => _editContact(profile),
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, color: _divider),
                 _tile(
                   Icons.assignment_outlined,
                   'Rental terms',
                   'What you agree to when you reserve',
                   _showTerms,
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, color: _divider),
                 _tile(
                   Icons.privacy_tip_outlined,
                   'Privacy and data',
@@ -386,16 +389,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          _OutlinedCard(
-            margin: gap,
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.deepRed),
-              title: const Text(
-                'Sign out',
-                style: TextStyle(color: AppColors.deepRed),
+          // Figma: a small pink "Sign Out" button on the right.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _signOut,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFBE3E5),
+                  foregroundColor: AppColors.maroon,
+                  side: const BorderSide(color: AppColors.maroon, width: 0.8),
+                  minimumSize: const Size(120, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                icon: const Icon(Icons.logout),
+                label: const Text('Sign Out'),
               ),
-              onTap: _busy ? null : _signOut,
             ),
           ),
           const SizedBox(height: 16),
@@ -434,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     CustomerBookingTab.toPay: Icons.account_balance_wallet_outlined,
     CustomerBookingTab.toPickUp: Icons.inventory_2_outlined,
     CustomerBookingTab.rented: Icons.checkroom_outlined,
-    CustomerBookingTab.completed: Icons.task_alt,
+    CustomerBookingTab.completed: Icons.check_circle_outline,
     CustomerBookingTab.cancelled: Icons.cancel_outlined,
   };
 
@@ -478,12 +494,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     VoidCallback onTap,
   ) => ListTile(
     leading: Icon(icon, color: AppColors.maroon),
-    title: Text(title),
-    subtitle: Text(subtitle),
+    title: Text(title, style: const TextStyle(fontSize: 14)),
+    subtitle: Text(
+      subtitle,
+      style: const TextStyle(color: CustomerColors.textMuted, fontSize: 12),
+    ),
     trailing: const Icon(Icons.chevron_right),
     onTap: _busy ? null : onTap,
   );
+
+  /// "Maggie Dee" -> "MD"; one word -> its first letter; nothing -> "?".
+  static String _initials(String name) {
+    final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    if (parts.isEmpty) return '?';
+    final first = parts.first[0];
+    final last = parts.length > 1 ? parts.last[0] : '';
+    return (first + last).toUpperCase();
+  }
 }
+
+/// Pink lines between the profile rows (Figma).
+const Color _divider = Color(0xFFF2D9DC);
 
 /// White card with a thin grey outline and rounded corners (Figma).
 class _OutlinedCard extends StatelessWidget {

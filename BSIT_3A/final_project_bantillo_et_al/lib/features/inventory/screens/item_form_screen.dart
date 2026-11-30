@@ -21,6 +21,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/utils/validators.dart';
@@ -285,23 +286,12 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   /// Back with unsaved changes: ask before throwing them away.
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your changes to this item have not been saved.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+    final discard = await showConfirmDialog(
+      context,
+      title: 'Discard changes?',
+      message: 'Your changes to this item have not been saved.',
+      cancelLabel: 'Keep editing',
+      confirmLabel: 'Discard',
     );
     if (discard == true && mounted) {
       _dirty = false;
@@ -316,26 +306,14 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         _condition == ItemCondition.retired &&
         _originalCondition != ItemCondition.retired;
     if (!retiring) return true;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Retire this item?'),
-        content: const Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Retire this item?',
+      message:
           'Retired items are hidden from the catalog and cannot be '
           'reserved. You can bring it back later by changing its condition.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Retire item'),
-          ),
-        ],
-      ),
+      cancelLabel: 'Keep it',
+      confirmLabel: 'Retire item',
     );
     return confirmed == true;
   }

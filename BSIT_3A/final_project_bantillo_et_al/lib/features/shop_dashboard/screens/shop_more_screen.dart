@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:orange150_rental/core/widgets/confirm_dialog.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
@@ -31,27 +32,12 @@ class ShopMoreScreen extends StatelessWidget {
   /// while still signed in as staff, the auth guard sends any customer page
   /// back to the Dashboard.
   Future<void> _signOut(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'You will need to sign in again to use the '
-          'staff screens.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Stay signed in'),
-          ),
-          // Red, like the customer Sign out (H4).
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.deepRed),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message: 'You will need to sign in again to use the staff screens.',
+      cancelLabel: 'Stay signed in',
+      confirmLabel: 'Sign out',
     );
     if (confirmed != true || !context.mounted) return;
 

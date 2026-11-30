@@ -309,7 +309,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (widget.from != null) 'from': widget.from!,
                   },
                 ),
-                child: const Text('No account yet? Create one'),
+                child: const Text.rich(
+                  TextSpan(
+                    text: 'No account yet? ',
+                    children: [
+                      TextSpan(
+                        text: 'Create one',
+                        style: TextStyle(
+                          color: CustomerColors.brand,
+                          decoration: TextDecoration.underline,
+                          decorationColor: CustomerColors.brand,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               // Always offered: leave without an account (H3).
               TextButton(

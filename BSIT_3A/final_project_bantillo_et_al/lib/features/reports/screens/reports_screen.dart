@@ -20,7 +20,6 @@ import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/core/widgets/back_or_home_button.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/features/reports/models/report_data.dart';
 import 'package:orange150_rental/features/reports/services/reports_service.dart';
 import 'package:orange150_rental/features/reports/widgets/month_bar_chart.dart';
@@ -82,7 +81,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.blush, // staff page color (Figma)
+      backgroundColor: Colors.white, // Figma "Reports"
       // Customer redesign 2: shared header with the Orange 150 mark (H4).
       appBar: BrandAppBar(
         // Staff header: dark maroon, as on the Dashboard.
@@ -110,16 +109,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
               children: [
                 _rangeSelector(),
-                const SizedBox(height: 12),
+                const SizedBox(height: 24),
                 if (wide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: rentals),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 32),
                       Expanded(child: revenue),
                     ],
                   )
@@ -136,28 +135,78 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  /// 3 / 6 / 12 months.
+  /// 3 / 6 / 12 months, as rounded pill buttons (Figma "Time Range").
   Widget _rangeSelector() {
-    return SectionCard(
-      title: 'Time range',
-      icon: Icons.date_range,
-      margin: EdgeInsets.zero,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF6F6A6B), width: 0.8),
+      ),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
+        spacing: 18,
+        runSpacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text('Show the last', style: Theme.of(context).textTheme.bodyMedium),
-          SegmentedButton<ReportRange>(
-            showSelectedIcon: false,
-            segments: [
-              for (final range in ReportRange.values)
-                ButtonSegment(value: range, label: Text(range.label)),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: const Text(
+                  'Time Range',
+                  style: TextStyle(color: Color(0xFF3A3536), fontSize: 18),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Shows the last :',
+                style: TextStyle(color: Color(0xFF3A3536), fontSize: 13),
+              ),
             ],
-            selected: {_range},
-            onSelectionChanged: (s) => _setRange(s.first),
           ),
+          const SizedBox(width: 12),
+          for (final range in ReportRange.values) _rangePill(range),
         ],
+      ),
+    );
+  }
+
+  /// One range pill; the chosen one is pink with a border.
+  Widget _rangePill(ReportRange range) {
+    final selected = range == _range;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? const Color(0xFFF7E3E4) : const Color(0xFFF1F0F0),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? const Color(0xFFE2B5B9) : const Color(0xFFDDDADA),
+          ),
+        ),
+        child: InkWell(
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          onTap: () => _setRange(range),
+          child: Container(
+            width: 120,
+            height: 42,
+            alignment: Alignment.center,
+            child: Text(
+              range.label,
+              style: TextStyle(
+                color: const Color(0xFF4A4446),
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -178,7 +227,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       },
       builder: (context, data) => MonthBarChart(
         values: data,
-        color: AppColors.maroon,
+        color: const Color(0xFFB86B6E), // Figma dusty rose, 3:1+ on white
         formatValue: (v) =>
             '${v.round()} ${v.round() == 1 ? 'rental' : 'rentals'}',
         formatAxis: (v) => v == v.roundToDouble() ? '${v.round()}' : '',
@@ -211,13 +260,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _topItemsCard() {
     return ReportCard<List<TopItem>>(
-      title: 'Most-rented items',
+      title: 'Most Rented items',
       icon: Icons.emoji_events_outlined,
       future: _topItems,
       isEmpty: (data) => data.isEmpty,
       emptyMessage: 'No rentals yet',
       onRetry: () => setState(() => _topItems = _service.topItems(_range)),
-      subtitle: (_) => 'Top 5 in the last ${_range.label}',
+      subtitle: (_) => 'by rank · last ${_range.label}',
       builder: (context, data) => TopItemsList(items: data),
     );
   }

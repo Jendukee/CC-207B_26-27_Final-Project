@@ -102,7 +102,10 @@ void main() {
     expect(find.text('Customers and shop staff sign in here.'), findsOneWidget);
     expect(find.text('Staff sign in'), findsNothing);
     expect(find.text(LoginScreen.roleErrorMessage), findsNothing);
-    expect(find.text('No account yet? Create one'), findsOneWidget);
+    expect(
+      find.text('No account yet? Create one', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('role not loaded: message + Retry, then the Dashboard', (

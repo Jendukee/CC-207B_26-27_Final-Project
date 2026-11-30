@@ -19,7 +19,6 @@ import 'package:orange150_rental/core/config/rental_terms.dart';
 import 'package:orange150_rental/core/config/shop_contact.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
-import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 
 /// Read-only agreement document.
 class AgreementDocument extends StatelessWidget {
@@ -122,43 +121,77 @@ class AgreementDocument extends StatelessWidget {
         ...extraRows,
 
         const SizedBox(height: 12),
-        Text('Accessories', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
-        if (accessories.isEmpty)
-          const Text('No accessories come with this item.')
-        else
-          for (final accessory in accessories)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.check_box,
-                    size: 20,
-                    color: AppColors.maroon,
-                    semanticLabel: 'Included',
+        // Figma: accessories in an outlined box, two per row.
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.dividerColor),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Accessories', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              if (accessories.isEmpty)
+                const Text('No accessories come with this item.')
+              else
+                LayoutBuilder(
+                  builder: (context, box) => Wrap(
+                    runSpacing: 4,
+                    children: [
+                      for (final accessory in accessories)
+                        SizedBox(
+                          width: box.maxWidth / 2,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.check_box,
+                                size: 20,
+                                color: AppColors.maroon,
+                                semanticLabel: 'Included',
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(accessory)),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(accessory)),
-                ],
-              ),
-            ),
-        if (accessoriesNote != null) ...[
-          const SizedBox(height: 4),
-          Text(accessoriesNote!, style: theme.textTheme.bodySmall),
-        ],
+                ),
+              if (accessoriesNote != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  accessoriesNote!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
 
         const SizedBox(height: 12),
-        Text('Terms and conditions', style: theme.textTheme.titleSmall),
+        Text(
+          'Terms and conditions',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 4),
         for (var i = 0; i < terms.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 2),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 24, child: Text('${i + 1}.')),
-                Expanded(child: Text(terms[i])),
+                SizedBox(
+                  width: 20,
+                  child: Text('${i + 1}.', style: theme.textTheme.bodySmall),
+                ),
+                Expanded(
+                  child: Text(terms[i], style: theme.textTheme.bodySmall),
+                ),
               ],
             ),
           ),
@@ -177,11 +210,9 @@ class _FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
-      ),
+    // Figma: plain label / value lines, no dividers.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -194,19 +225,16 @@ class _FormRow extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
+          Expanded(child: Text(value)),
         ],
       ),
     );
   }
 }
 
-/// Opens a saved agreement full screen (customer and staff details).
+/// Opens a saved agreement in a modal sheet over the current screen
+/// (customer and staff details), laid out like the checkout's "View Rental
+/// Agreement" sheet: a close X at the top right and the scrolling form.
 Future<void> showSignedAgreement(
   BuildContext context, {
   required Map<String, dynamic> snapshot,
@@ -217,29 +245,58 @@ Future<void> showSignedAgreement(
   // signature line. Null on older bookings.
   String? customerFullName,
 }) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (context) => Scaffold(
-        // Customer redesign 2: shared header with the Orange 150 mark (H4).
-        appBar: const BrandAppBar(title: 'Signed rental agreement'),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            AgreementDocument.fromSnapshot(snapshot),
-            const Divider(height: 32),
-            if ((customerFullName ?? '').trim().isNotEmpty) ...[
-              Text('Name on booking: $customerFullName'),
-              const SizedBox(height: 4),
-            ],
-            Text(
-              'Signed as $signedName'
-              '${signedAt == null ? '' : ' on ${Formatters.dateTime(signedAt)}'}'
-              '${version == null ? '' : ' (terms version $version)'}.',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    useSafeArea: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    ),
+    builder: (sheetContext) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.92,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 8, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                tooltip: 'Close',
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                icon: const Icon(Icons.close),
+              ),
             ),
-          ],
-        ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AgreementDocument.fromSnapshot(snapshot),
+                  const Divider(height: 32),
+                  if ((customerFullName ?? '').trim().isNotEmpty) ...[
+                    Text('Name on booking: $customerFullName'),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    'Signed as $signedName'
+                    '${signedAt == null ? '' : ' on ${Formatters.dateTime(signedAt)}'}'
+                    '${version == null ? '' : ' (terms version $version)'}.',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Room under the last line (and the phone's home bar).
+          const SafeArea(top: false, child: SizedBox(height: 16)),
+        ],
       ),
     ),
   );

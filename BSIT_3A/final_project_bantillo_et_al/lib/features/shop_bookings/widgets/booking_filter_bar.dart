@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/utils/formatters.dart';
 import 'package:orange150_rental/features/shop_bookings/models/shop_booking_filter.dart';
+import 'package:orange150_rental/features/shop_bookings/widgets/event_date_filter.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
 
 /// Filter controls for the bookings list.
@@ -77,21 +78,27 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
     _submitSearch('');
   }
 
-  /// Opens the date range picker for the event date.
+  /// The "Filter by date" button, so the card opens beside it.
+  final GlobalKey _dateButton = GlobalKey();
+
+  /// Opens the "Filter by event date:" card (Figma): one event date or a
+  /// start / end range. Ok with nothing chosen clears the date filter.
   Future<void> _pickDates() async {
-    final now = DateTime.now();
     final filter = widget.filter;
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(now.year - 2),
-      lastDate: DateTime(now.year + 2, 12, 31),
-      initialDateRange: filter.hasDateRange
-          ? DateTimeRange(start: filter.from!, end: filter.to!)
-          : null,
-      helpText: 'Filter by event date',
+    final range = await showEventDateFilter(
+      context,
+      anchor: _dateButton,
+      from: filter.from,
+      to: filter.to,
     );
-    if (range == null) return;
-    widget.onChanged(filter.copyWith(from: range.start, to: range.end));
+    if (range == null || !mounted) return;
+    final from = range.from;
+    final to = range.to;
+    widget.onChanged(
+      from == null || to == null
+          ? filter.copyWith(clearDates: true)
+          : filter.copyWith(from: from, to: to),
+    );
   }
 
   @override
@@ -171,6 +178,7 @@ class _BookingFilterBarState extends State<BookingFilterBar> {
             children: [
               Flexible(
                 child: OutlinedButton.icon(
+                  key: _dateButton,
                   onPressed: _pickDates,
                   // Figma "Filter by date": a pink-bordered pill.
                   style: OutlinedButton.styleFrom(
