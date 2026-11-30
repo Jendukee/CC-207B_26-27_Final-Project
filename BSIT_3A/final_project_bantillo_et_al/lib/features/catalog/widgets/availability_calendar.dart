@@ -48,12 +48,14 @@ class AvailabilityCalendar extends StatefulWidget {
   State<AvailabilityCalendar> createState() => _AvailabilityCalendarState();
 }
 
+/// State for [AvailabilityCalendar]: the month in view.
 class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
   late DateTime _focused = widget.selected ?? widget.earliest;
 
   /// table_calendar passes UTC days; compare plain local dates.
   DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// True when [day] is in range and not booked.
   bool _canChoose(DateTime day) {
     final d = _day(day);
     return !d.isBefore(_day(widget.earliest)) &&
@@ -185,6 +187,7 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
     );
   }
 
+  /// One legend entry: a colour swatch and its label.
   Widget _legend(Widget swatch, String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [swatch, const SizedBox(width: 6), Text(label)],

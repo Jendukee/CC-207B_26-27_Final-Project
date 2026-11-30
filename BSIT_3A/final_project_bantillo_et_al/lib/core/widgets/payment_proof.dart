@@ -30,11 +30,13 @@ class PaymentProofUpload extends StatefulWidget {
   State<PaymentProofUpload> createState() => _PaymentProofUploadState();
 }
 
+/// State for [PaymentProofUpload]: picks, compresses and uploads the screenshot.
 class _PaymentProofUploadState extends State<PaymentProofUpload> {
   final PaymentProofService _service = PaymentProofService();
   late Booking _booking = widget.booking;
   bool _busy = false;
 
+  /// Picks a gallery image, compresses it, uploads it and shows the result.
   Future<void> _pick() async {
     final messenger = ScaffoldMessenger.of(context);
     final file = await ImagePicker().pickImage(source: ImageSource.gallery);
@@ -142,6 +144,7 @@ class PaymentProofImage extends StatefulWidget {
   State<PaymentProofImage> createState() => _PaymentProofImageState();
 }
 
+/// State for [PaymentProofImage]: fetches a signed link and shows the thumbnail.
 class _PaymentProofImageState extends State<PaymentProofImage> {
   late Future<String> _url = PaymentProofService().viewUrl(widget.path);
 
@@ -153,6 +156,7 @@ class _PaymentProofImageState extends State<PaymentProofImage> {
     }
   }
 
+  /// Opens the screenshot full size in a zoomable dialog.
   void _open(String url) => showDialog<void>(
     context: context,
     builder: (context) => Dialog(

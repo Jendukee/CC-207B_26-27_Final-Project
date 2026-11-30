@@ -100,14 +100,23 @@ class AgreementForm {
   final String adjustments;
   final String note;
 
+  /// Pick-up is the day before the event.
   DateTime get pickupDate => eventDate.subtract(const Duration(days: 1));
+
+  /// Return is the day after the event.
   DateTime get returnDate => eventDate.add(const Duration(days: 1));
+
+  /// Amount to pay now for the chosen payment option.
   double get dueNow => PaymentPlan.dueNow(item.price, paymentOption);
+
+  /// Amount left to pay after the payment due now.
   double get balance => PaymentPlan.balanceAfter(item.price, paymentOption);
 
+  /// The trimmed value, or a dash when it's empty.
   static String _orDash(String value) =>
       value.trim().isEmpty ? '—' : value.trim();
 
+  /// A measurement in inches, or a dash when missing.
   static String _inches(double? value) => value == null
       ? '—'
       : '${value == value.roundToDouble() ? value.toInt() : value} in';

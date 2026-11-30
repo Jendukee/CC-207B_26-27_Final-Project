@@ -58,6 +58,7 @@ class ItemDetailsScreen extends StatefulWidget {
   State<ItemDetailsScreen> createState() => _ItemDetailsScreenState();
 }
 
+/// State for [ItemDetailsScreen]: loads the item and its booked dates.
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   final CatalogService _service = CatalogService();
   late Future<_DetailsData> _future;
@@ -76,6 +77,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     _future = _load();
   }
 
+  /// Loads the item and its booked dates; dates that fail to load count as none blocked.
   Future<_DetailsData> _load() async {
     final item = await _service.getItem(widget.itemId);
     Set<DateTime> blocked;
@@ -227,6 +229,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     );
   }
 
+  /// The item facts (size, colour, price and so on) under the photos.
   Widget _details(_DetailsData data) {
     final item = data.item;
     const label = TextStyle(

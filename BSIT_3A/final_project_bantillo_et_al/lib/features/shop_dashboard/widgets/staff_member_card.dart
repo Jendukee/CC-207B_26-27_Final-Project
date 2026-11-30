@@ -1,4 +1,5 @@
-// One account on the Staff accounts screen, as a white SectionCard:
+// One account on the Staff accounts screen, as a white outlined card
+// (Figma: dark 1 px border, rounded 12, solid role pill):
 //
 //   Pearl Batumbakal              [Staff] [Disabled]   [⋮]
 //   pearl@example.com                                   Reset password
@@ -19,8 +20,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:orange150_rental/core/theme/app_colors.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
-import 'package:orange150_rental/core/widgets/status_chip.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/staff_member.dart';
 
 /// The menu choices of a staff card.
@@ -61,9 +60,14 @@ class StaffMemberCard extends StatelessWidget {
       color: AppColors.textSecondary,
     );
     final showMenu = onAction != null && !member.isOwner;
-    return SectionCard(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 12, 4, 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.inkDark),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -76,7 +80,9 @@ class StaffMemberCard extends StatelessWidget {
                   member.displayName,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: member.isDisabled ? AppColors.textSecondary : null,
+                    color: member.isDisabled
+                        ? AppColors.textSecondary
+                        : AppColors.inkDark,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -84,7 +90,7 @@ class StaffMemberCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    StatusChip(
+                    _RolePill(
                       label: member.isOwner ? 'Owner' : 'Staff',
                       color: member.isOwner
                           ? AppColors.maroonDeep
@@ -94,7 +100,7 @@ class StaffMemberCard extends StatelessWidget {
                           : Icons.badge_outlined,
                     ),
                     if (member.isDisabled)
-                      const StatusChip(
+                      const _RolePill(
                         label: 'Disabled',
                         color: AppColors.neutralGrey,
                         icon: Icons.block,
@@ -184,4 +190,43 @@ class StaffMemberCard extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Figma: a solid rounded pill with a white icon and label, e.g. "Owner".
+class _RolePill extends StatelessWidget {
+  const _RolePill({
+    required this.label,
+    required this.color,
+    required this.icon,
+  });
+
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

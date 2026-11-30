@@ -73,6 +73,7 @@ class CalendarSegmentGroup<T> extends StatelessWidget {
     );
   }
 
+  /// One segment button; colours depend on [isSelected] and the style.
   Widget _option(T value, String label, bool isSelected) {
     final (Color background, Color text) = !isSelected
         ? (Colors.transparent, AppColors.textMuted)

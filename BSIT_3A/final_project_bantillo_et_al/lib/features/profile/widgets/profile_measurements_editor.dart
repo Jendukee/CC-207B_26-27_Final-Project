@@ -19,6 +19,7 @@ Future<ProfileMeasurements?> showProfileMeasurementsEditor(
   );
 }
 
+/// The measurements edit form shown by [showProfileMeasurementsEditor].
 class _ProfileMeasurementsEditor extends StatefulWidget {
   const _ProfileMeasurementsEditor({this.initial});
 
@@ -29,6 +30,7 @@ class _ProfileMeasurementsEditor extends StatefulWidget {
       _ProfileMeasurementsEditorState();
 }
 
+/// State for [_ProfileMeasurementsEditor]: one field per measurement.
 class _ProfileMeasurementsEditorState
     extends State<_ProfileMeasurementsEditor> {
   static const Map<String, (String, double, double)> _fields = {
@@ -67,6 +69,7 @@ class _ProfileMeasurementsEditorState
     super.dispose();
   }
 
+  /// Validates and returns the edited measurements.
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final values = {

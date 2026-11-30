@@ -88,6 +88,7 @@ class CheckoutScreen extends StatefulWidget {
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
+/// State for [CheckoutScreen]: contact, measurements, payment option and agreement.
 class _CheckoutScreenState extends State<CheckoutScreen> {
   // Same measurement fields and ranges (inches) as the profile editor.
   static const Map<String, (String, double, double)> _measurementFields = {
@@ -180,6 +181,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
+  /// Loads the item, checks the date is still free, and loads the profile.
   Future<_CheckoutData> _load() async {
     final date = widget.eventDate;
     if (date == null) throw StateError('missing date');
@@ -218,6 +220,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  /// True when any measurement or note has been typed.
   bool get _hasMeasurements =>
       _measure.values.any((c) => c.text.trim().isNotEmpty) ||
       _measureNotes.text.trim().isNotEmpty;
@@ -256,6 +259,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     note: _note.text.trim(),
   );
 
+  /// Checks the form, then creates the booking and opens the review screen.
   Future<void> _submit(_CheckoutData data) async {
     final messenger = ScaffoldMessenger.of(context);
     if (!_signed) return; // button is disabled; safety net
@@ -479,6 +483,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  /// The checkout page for a loaded item.
   Widget _body(_CheckoutData data) {
     final event = widget.eventDate!;
     final pickup = event.subtract(const Duration(days: 1));
@@ -1307,6 +1312,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  /// One label and value row.
   Widget _row(String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(

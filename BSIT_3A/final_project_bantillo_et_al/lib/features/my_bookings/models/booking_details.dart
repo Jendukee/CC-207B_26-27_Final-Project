@@ -44,7 +44,7 @@ class ReturnCharges {
     this.damageNotes,
   });
 
-  /// Builds it from `checklists(late_fee, damage_charge, damage_notes)`.
+  /// Builds it from checklists(late_fee, damage_charge, damage_notes).
   factory ReturnCharges.fromMap(Map<String, dynamic> map) => ReturnCharges(
     lateFee: (map['late_fee'] as num? ?? 0).toDouble(),
     damageCharge: (map['damage_charge'] as num? ?? 0).toDouble(),

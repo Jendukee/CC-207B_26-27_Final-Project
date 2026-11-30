@@ -271,6 +271,7 @@ class InventoryItemCard extends StatelessWidget {
     );
   }
 
+  /// Shown when the item has no photo or it fails to load.
   Widget _placeholder() => ColoredBox(
     color: AppColors.panelHeader,
     child: Center(
@@ -289,6 +290,7 @@ class InventoryItemCard extends StatelessWidget {
 }
 
 // Grey placeholder cards in the same grid while the inventory loads.
+/// Grey placeholder cards shown while the inventory grid loads.
 class InventoryGridSkeleton extends StatelessWidget {
   /// Creates [count] placeholder cards.
   const InventoryGridSkeleton({super.key, this.count = 6});

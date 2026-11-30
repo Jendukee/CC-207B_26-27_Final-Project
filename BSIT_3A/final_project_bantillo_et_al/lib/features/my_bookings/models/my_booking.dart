@@ -8,8 +8,8 @@ import 'package:orange150_rental/shared/models/item.dart';
 class MyBooking {
   const MyBooking({required this.booking, required this.items});
 
-  /// Builds from a `bookings` row selected with
-  /// `*, booking_items(items(*))`.
+  /// Builds from a bookings row selected with
+  /// *, booking_items(items(*)).
   factory MyBooking.fromMap(Map<String, dynamic> map) {
     final links = (map['booking_items'] as List? ?? const []);
     final items = <Item>[];

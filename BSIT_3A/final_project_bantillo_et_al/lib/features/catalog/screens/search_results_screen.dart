@@ -40,6 +40,7 @@ class SearchResultsScreen extends StatefulWidget {
   State<SearchResultsScreen> createState() => _SearchResultsScreenState();
 }
 
+/// State for [SearchResultsScreen]: the active filter and its results.
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
   final CatalogService _service = CatalogService();
   late ItemFilter _filter = ItemFilter(query: widget.query);
@@ -84,6 +85,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   /// True while funnel categories decide and the search text is ignored.
   bool get _filtering => _filter.funnelCount > 0;
 
+  /// Opens the filter sheet and reloads with the chosen filter.
   Future<void> _openFilters() async {
     final result = await showFilterSheet(
       context,

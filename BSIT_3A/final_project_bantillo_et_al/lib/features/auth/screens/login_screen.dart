@@ -80,6 +80,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// State for [LoginScreen]: form fields, busy flag and sign-in errors.
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -202,11 +203,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              // Single login: one subtitle for customers and staff.
               const Text(
-                'Customers and shop staff sign in here.',
+                'Sign in to your account',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: CustomerColors.textMuted, fontSize: 14),
+                style: TextStyle(color: Color(0xFF3D3D3D), fontSize: 13),
               ),
               // Why the guest is here (e.g. after tapping a heart).
               if (reasonText != null) ...[
@@ -298,10 +298,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       )
                     : const Text('Sign in'),
               ),
-              const SizedBox(height: 16),
-              // Single login: always shown (staff mode is gone).
-              TextButton(
-                style: authLinkStyle,
+              const SizedBox(height: 28),
+              // Single login: always shown (staff mode is gone). Only the
+              // bold "Create One" is the link (Figma).
+              AuthLinkRow(
+                prompt: 'No account yet?',
+                action: 'Create One',
                 // push: Back from Register returns here (H3).
                 onPressed: () => context.pushNamed(
                   RouteNames.register,
@@ -309,27 +311,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (widget.from != null) 'from': widget.from!,
                   },
                 ),
-                child: const Text.rich(
-                  TextSpan(
-                    text: 'No account yet? ',
-                    children: [
-                      TextSpan(
-                        text: 'Create one',
-                        style: TextStyle(
-                          color: CustomerColors.brand,
-                          decoration: TextDecoration.underline,
-                          decorationColor: CustomerColors.brand,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
+              const SizedBox(height: 12),
               // Always offered: leave without an account (H3).
-              TextButton(
-                style: authLinkStyle,
-                onPressed: () => context.go(RoutePaths.browse),
-                child: const Text('Continue browsing as guest'),
+              Center(
+                child: OutlinedButton(
+                  style: authGuestStyle,
+                  onPressed: () => context.go(RoutePaths.browse),
+                  child: const Text('Continue browsing as guest'),
+                ),
               ),
             ],
           ),

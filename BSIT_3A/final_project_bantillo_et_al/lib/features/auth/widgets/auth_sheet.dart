@@ -33,11 +33,10 @@ class AuthSheet extends StatelessWidget {
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.only(top: 40),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
-            ),
+          child: Material(
+            color: Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(35)),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 Padding(
@@ -114,3 +113,65 @@ final ButtonStyle authLinkStyle = TextButton.styleFrom(
   foregroundColor: CustomerColors.textMuted,
   textStyle: const TextStyle(fontSize: 14),
 );
+
+/// Figma: "Continue browsing as guest" as a small grey pill with an outline.
+final ButtonStyle authGuestStyle = OutlinedButton.styleFrom(
+  backgroundColor: CustomerColors.fieldFill,
+  foregroundColor: const Color(0xFF3D3D3D),
+  side: const BorderSide(color: Color(0xFF8A8A8A)),
+  shape: const StadiumBorder(),
+  minimumSize: const Size(218, 38),
+  textStyle: const TextStyle(fontSize: 12),
+);
+
+/// Figma: "No account yet? Create One": plain prompt, then only the bold
+/// underlined [action] word is the link.
+class AuthLinkRow extends StatelessWidget {
+  /// Creates the row.
+  const AuthLinkRow({
+    super.key,
+    required this.prompt,
+    required this.action,
+    required this.onPressed,
+  });
+
+  /// The plain text before the link, e.g. "No account yet?".
+  final String prompt;
+
+  /// The clickable word(s), e.g. "Create One".
+  final String action;
+
+  /// Called when [action] is tapped.
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '$prompt ',
+          style: const TextStyle(color: Color(0xFF3D3D3D), fontSize: 13),
+        ),
+        TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            foregroundColor: CustomerColors.brand,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            minimumSize: const Size(0, 40),
+          ),
+          child: Text(
+            action,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
+              decorationColor: CustomerColors.brand,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

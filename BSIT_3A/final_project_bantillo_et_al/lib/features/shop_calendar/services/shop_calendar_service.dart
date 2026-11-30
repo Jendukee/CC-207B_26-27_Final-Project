@@ -39,6 +39,7 @@ class ShopCalendarService {
   /// Most bookings loaded for one month.
   static const int rangeLimit = 500;
 
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   /// Bookings whose pick-up..return period overlaps [from]..[to]

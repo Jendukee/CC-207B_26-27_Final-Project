@@ -19,6 +19,7 @@ class PaymentProofService {
   /// Largest screenshot uploaded (bigger ones are compressed first).
   static const int maxBytes = 3 * 1024 * 1024;
 
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   /// Uploads [bytes] for [booking] and links it. Returns the updated

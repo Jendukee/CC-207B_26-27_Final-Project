@@ -234,6 +234,7 @@ class ShopBookingCard extends StatelessWidget {
     );
   }
 
+  /// Shown when the item has no photo or it fails to load.
   Widget _noPhoto(ThemeData theme) => ColoredBox(
     color: const Color(0xFFD9D9D9),
     child: Icon(Icons.checkroom, color: theme.colorScheme.onSurfaceVariant),

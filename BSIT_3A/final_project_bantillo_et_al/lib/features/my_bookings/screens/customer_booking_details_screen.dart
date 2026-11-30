@@ -42,6 +42,7 @@ import 'package:orange150_rental/shared/models/booking_status.dart';
 import 'package:orange150_rental/shared/models/payment.dart';
 import 'package:orange150_rental/core/theme/customer_colors.dart';
 
+/// Customer view of one booking: status, payments and actions such as Cancel.
 class CustomerBookingDetailsScreen extends StatefulWidget {
   const CustomerBookingDetailsScreen({super.key, required this.bookingId});
 
@@ -53,6 +54,7 @@ class CustomerBookingDetailsScreen extends StatefulWidget {
       _CustomerBookingDetailsScreenState();
 }
 
+/// State for [CustomerBookingDetailsScreen]: loads the details and handles Cancel.
 class _CustomerBookingDetailsScreenState
     extends State<CustomerBookingDetailsScreen> {
   final _service = MyBookingsService();
@@ -68,6 +70,7 @@ class _CustomerBookingDetailsScreenState
     _future = _load();
   }
 
+  /// Loads the booking, payments, checklist dates and return charges together.
   Future<BookingDetails> _load() async {
     final results = await Future.wait<Object?>([
       _service.getBooking(widget.bookingId),
@@ -87,6 +90,7 @@ class _CustomerBookingDetailsScreenState
     );
   }
 
+  /// Asks for confirmation, then cancels the booking.
   Future<void> _confirmCancel() async {
     final ok = await showConfirmDialog(
       context,
@@ -163,6 +167,7 @@ class _CustomerBookingDetailsScreenState
     );
   }
 
+  /// The details page for a loaded booking.
   Widget _content(BookingDetails d, ThemeData theme) {
     final b = d.booking;
     final status = b.displayStatus();
@@ -486,6 +491,7 @@ class _CustomerBookingDetailsScreenState
     );
   }
 
+  /// One label and value row; [bold] for totals.
   Widget _row(String label, String value, {bool bold = false}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(

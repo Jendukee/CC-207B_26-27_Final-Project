@@ -55,6 +55,7 @@ class AsyncListView<T> extends StatefulWidget {
   State<AsyncListView<T>> createState() => _AsyncListViewState<T>();
 }
 
+/// State for [AsyncListView]: holds the current load and reloads it on pull to refresh.
 class _AsyncListViewState<T> extends State<AsyncListView<T>> {
   late Future<List<T>> _future;
 

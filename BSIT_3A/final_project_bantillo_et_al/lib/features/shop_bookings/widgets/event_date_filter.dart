@@ -57,6 +57,7 @@ Future<EventDateRange?> showEventDateFilter(
   );
 }
 
+/// The "Filter by event date" card shown by [showEventDateFilter].
 class _EventDateCard extends StatefulWidget {
   const _EventDateCard({this.from, this.to});
 
@@ -67,6 +68,7 @@ class _EventDateCard extends StatefulWidget {
   State<_EventDateCard> createState() => _EventDateCardState();
 }
 
+/// State for [_EventDateCard]: the chosen start and end dates.
 class _EventDateCardState extends State<_EventDateCard> {
   late DateTime? _start = widget.from;
   late DateTime? _end = widget.to;
@@ -77,6 +79,7 @@ class _EventDateCardState extends State<_EventDateCard> {
   /// One day when start and end are the same.
   DateTime? get _event => _start != null && _start == _end ? _start : null;
 
+  /// Opens a date picker starting at [initial]; [help] is its title.
   Future<DateTime?> _pick(DateTime? initial, String help) {
     final now = DateTime.now();
     return showDatePicker(
@@ -88,11 +91,13 @@ class _EventDateCardState extends State<_EventDateCard> {
     );
   }
 
+  /// Picks one event date (start and end become the same day).
   Future<void> _pickEvent() async {
     final d = await _pick(_event ?? _start, 'Event date');
     if (d != null) setState(() => _start = _end = d);
   }
 
+  /// Picks the start date; moves the end up if it is earlier.
   Future<void> _pickStart() async {
     final d = await _pick(_start, 'Start date');
     if (d == null) return;
@@ -102,6 +107,7 @@ class _EventDateCardState extends State<_EventDateCard> {
     });
   }
 
+  /// Picks the end date; moves the start back if it is later.
   Future<void> _pickEnd() async {
     final d = await _pick(_end ?? _start, 'End date');
     if (d == null) return;

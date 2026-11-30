@@ -40,6 +40,7 @@ class ChecklistService {
   /// Private bucket created in 0001.
   static const String photoBucket = 'checklist-photos';
 
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   /// The booking with customer name and items (with inclusions).

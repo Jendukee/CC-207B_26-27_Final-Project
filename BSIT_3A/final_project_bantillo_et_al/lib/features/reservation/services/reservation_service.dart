@@ -223,6 +223,7 @@ class ReservationService {
     return Booking.fromMap(row);
   }
 
+  /// The signed-in user id; throws when no one is signed in.
   String _requireUserId() {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {

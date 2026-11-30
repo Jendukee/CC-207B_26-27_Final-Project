@@ -104,6 +104,7 @@ class InventoryService {
         .getPublicUrl(storagePath);
   }
 
+  /// The upload content type for a photo [extension].
   static String _contentTypeFor(String extension) => switch (extension) {
     'jpg' || 'jpeg' => 'image/jpeg',
     'png' => 'image/png',

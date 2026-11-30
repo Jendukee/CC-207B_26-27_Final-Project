@@ -26,6 +26,7 @@ class DataDeletionRequest {
   final DateTime createdAt;
   final String? reason;
 
+  /// Readable text for [status], shown to the customer.
   String get statusLabel => switch (status) {
     'pending' => 'Pending review',
     'in_review' => 'In review',

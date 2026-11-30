@@ -3,7 +3,7 @@
 //   * where a user goes after signing in (AuthGuard.afterSignIn):
 //     staff / owner -> Dashboard, ignoring `from` and pending favorites;
 //     customer -> `from` (with its pending favorite) or Browse
-//   * the wording: "Sign in" and "Customers and shop staff sign in here."
+//   * the wording: "Sign in" and "Sign in to your account"
 //   * role could not be loaded: "We couldn't load your account..." with a
 //     Retry; Retry moves on by role, or stays if it fails again
 // Run with: flutter test test/features/auth
@@ -99,13 +99,12 @@ void main() {
     // Figma heading and the button.
     expect(find.text('Log in or Sign up'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Customers and shop staff sign in here.'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
     expect(find.text('Staff sign in'), findsNothing);
     expect(find.text(LoginScreen.roleErrorMessage), findsNothing);
-    expect(
-      find.text('No account yet? Create one', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('No account yet? '), findsOneWidget);
+    // Only "Create One" is the link.
+    expect(find.widgetWithText(TextButton, 'Create One'), findsOneWidget);
   });
 
   testWidgets('role not loaded: message + Retry, then the Dashboard', (

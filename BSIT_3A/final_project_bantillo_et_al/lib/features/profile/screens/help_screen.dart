@@ -105,6 +105,7 @@ class HelpScreen extends StatelessWidget {
     );
   }
 
+  /// An outlined white card around [children].
   Widget _card({required List<Widget> children}) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
@@ -118,6 +119,7 @@ class HelpScreen extends StatelessWidget {
     ),
   );
 
+  /// One list line with a [marker] in front.
   Widget _bullet(String text, TextStyle? style, {String marker = '•'}) =>
       Padding(
         padding: const EdgeInsets.only(left: 8, top: 2),

@@ -41,6 +41,7 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
+/// State for [FavoritesScreen]: loads the saved items for the signed-in user.
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final FavoritesController _favorites =
       widget.controller ?? FavoritesController.instance;
@@ -58,6 +59,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     }
   }
 
+  /// Opens [item]'s details screen.
   void _openItem(Item item) => context.pushNamed(
     RouteNames.itemDetails,
     pathParameters: {'itemId': item.id},
@@ -93,6 +95,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  /// The saved items: skeletons while loading, then error, empty or the grid.
   Widget _body() {
     return FutureBuilder<List<Item>>(
       future: _future,

@@ -87,6 +87,7 @@ class ShopBookingDetailsScreen extends StatefulWidget {
       _ShopBookingDetailsScreenState();
 }
 
+/// State for [ShopBookingDetailsScreen]: loads the booking and runs staff actions.
 class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
   final ShopBookingsService _service = ShopBookingsService();
 
@@ -227,6 +228,7 @@ class _ShopBookingDetailsScreenState extends State<ShopBookingDetailsScreen> {
     );
   }
 
+  /// Loading, error, or the booking details.
   Widget _buildBody() {
     if (_loading && _booking == null) {
       return const LoadingView(message: 'Loading booking...');

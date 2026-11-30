@@ -42,6 +42,7 @@ class ShopDashboardService {
   /// Most rows loaded per section.
   static const int sectionLimit = 100;
 
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   static const String _columns =

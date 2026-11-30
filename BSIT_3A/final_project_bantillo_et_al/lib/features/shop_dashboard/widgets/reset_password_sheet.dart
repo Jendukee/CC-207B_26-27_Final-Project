@@ -53,6 +53,7 @@ class ResetPasswordSheet extends StatefulWidget {
   State<ResetPasswordSheet> createState() => _ResetPasswordSheetState();
 }
 
+/// State for [ResetPasswordSheet]: the new password form and its server error.
 class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
   final _formKey = GlobalKey<FormState>();
   final _password = TextEditingController();
@@ -67,6 +68,7 @@ class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
     super.dispose();
   }
 
+  /// Validates and sets the new password; shows server errors in the sheet.
   Future<void> _submit() async {
     if (_sending) return;
     setState(() => _serverError = null);

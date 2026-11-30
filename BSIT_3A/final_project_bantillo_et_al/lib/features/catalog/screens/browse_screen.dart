@@ -26,7 +26,7 @@ import 'package:orange150_rental/core/theme/customer_colors.dart';
 import 'package:orange150_rental/core/utils/error_messages.dart';
 import 'package:orange150_rental/core/widgets/empty_view.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
-import 'package:orange150_rental/features/catalog/catalog_routes.dart';
+import 'package:orange150_rental/features/routes/catalog_routes.dart';
 import 'package:orange150_rental/features/catalog/models/catalog_rules.dart';
 import 'package:orange150_rental/features/catalog/models/item_filter.dart';
 import 'package:orange150_rental/features/catalog/services/catalog_service.dart';
@@ -53,6 +53,7 @@ class BrowseScreen extends StatefulWidget {
   State<BrowseScreen> createState() => _BrowseScreenState();
 }
 
+/// State for [BrowseScreen]: the chosen category tab and its item load.
 class _BrowseScreenState extends State<BrowseScreen> {
   final CatalogService _service = CatalogService();
 
@@ -76,6 +77,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
+  /// Switches the category tab and reloads the items.
   void _select(BrowseCategory? category) => setState(() {
     _category = category;
     _future = _load();
@@ -91,6 +93,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     }
   }
 
+  /// Opens [item]'s details screen.
   void _openItem(Item item) => context.pushNamed(
     RouteNames.itemDetails,
     pathParameters: {'itemId': item.id},
@@ -186,6 +189,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
+  /// The grid area: skeletons while loading, then error, empty or items.
   Widget _resultBody(AsyncSnapshot<_BrowseData> snapshot, bool loading) {
     if (loading) {
       return const SliverPadding(

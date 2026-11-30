@@ -36,6 +36,7 @@ class FavoritesController extends ChangeNotifier {
   /// The app's controller. It follows sign in / sign out.
   static final FavoritesController instance = _createInstance();
 
+  /// Creates the shared controller and keeps it in step with sign-in.
   static FavoritesController _createInstance() {
     final controller = FavoritesController(api: FavoritesService());
     SessionController.instance.addListener(controller._onSessionChanged);
@@ -118,6 +119,7 @@ class FavoritesController extends ChangeNotifier {
     return saved;
   }
 
+  /// Marks [itemId] saved or not and tells listeners.
   void _apply(String itemId, bool saved) {
     saved ? _ids.add(itemId) : _ids.remove(itemId);
     notifyListeners();

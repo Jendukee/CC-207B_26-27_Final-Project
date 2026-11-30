@@ -47,6 +47,7 @@ Future<DateTime?> showReserveDateSheet(
   );
 }
 
+/// The reserve sheet body: pick an event date for [item], then continue.
 class _ReserveDateSheet extends StatefulWidget {
   const _ReserveDateSheet({
     required this.item,
@@ -66,6 +67,7 @@ class _ReserveDateSheet extends StatefulWidget {
   State<_ReserveDateSheet> createState() => _ReserveDateSheetState();
 }
 
+/// State for [_ReserveDateSheet]: the chosen event date.
 class _ReserveDateSheetState extends State<_ReserveDateSheet> {
   late DateTime? _event = widget.initial;
 

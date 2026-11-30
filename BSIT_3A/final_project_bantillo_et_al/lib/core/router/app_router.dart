@@ -23,18 +23,18 @@ import 'package:orange150_rental/core/router/navigator_keys.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
 import 'package:orange150_rental/core/widgets/responsive_scaffold.dart';
-import 'package:orange150_rental/features/assistant/assistant_routes.dart';
-import 'package:orange150_rental/features/auth/auth_routes.dart';
-import 'package:orange150_rental/features/catalog/catalog_routes.dart';
-import 'package:orange150_rental/features/checklist/checklist_routes.dart';
-import 'package:orange150_rental/features/inventory/inventory_routes.dart';
-import 'package:orange150_rental/features/my_bookings/my_bookings_routes.dart';
-import 'package:orange150_rental/features/profile/profile_routes.dart';
-import 'package:orange150_rental/features/reports/reports_routes.dart';
-import 'package:orange150_rental/features/reservation/reservation_routes.dart';
-import 'package:orange150_rental/features/shop_bookings/shop_bookings_routes.dart';
-import 'package:orange150_rental/features/shop_calendar/shop_calendar_routes.dart';
-import 'package:orange150_rental/features/shop_dashboard/shop_dashboard_routes.dart';
+import 'package:orange150_rental/features/routes/assistant_routes.dart';
+import 'package:orange150_rental/features/routes/auth_routes.dart';
+import 'package:orange150_rental/features/routes/catalog_routes.dart';
+import 'package:orange150_rental/features/routes/checklist_routes.dart';
+import 'package:orange150_rental/features/routes/inventory_routes.dart';
+import 'package:orange150_rental/features/routes/my_bookings_routes.dart';
+import 'package:orange150_rental/features/routes/profile_routes.dart';
+import 'package:orange150_rental/features/routes/reports_routes.dart';
+import 'package:orange150_rental/features/routes/reservation_routes.dart';
+import 'package:orange150_rental/features/routes/shop_bookings_routes.dart';
+import 'package:orange150_rental/features/routes/shop_calendar_routes.dart';
+import 'package:orange150_rental/features/routes/shop_dashboard_routes.dart';
 
 /// Holds the app's [GoRouter].
 abstract final class AppRouter {

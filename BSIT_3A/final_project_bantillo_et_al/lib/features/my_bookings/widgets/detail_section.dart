@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+/// A titled group of detail rows on the booking details screen.
 class DetailSection extends StatelessWidget {
   const DetailSection({super.key, required this.title, required this.children});
 

@@ -41,6 +41,7 @@ class BookingConfirmationScreen extends StatefulWidget {
       _BookingConfirmationScreenState();
 }
 
+/// State for [BookingConfirmationScreen]: loads the new booking.
 class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   final ReservationService _service = ReservationService();
   late Future<Booking> _future = _service.getBooking(widget.bookingId);
@@ -94,6 +95,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     );
   }
 
+  /// The review page for the submitted booking.
   Widget _content(Booking booking, ThemeData theme) {
     final payNow = PaymentPlan.dueNow(
       booking.totalAmount,

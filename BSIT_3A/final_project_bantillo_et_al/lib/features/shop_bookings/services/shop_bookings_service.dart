@@ -52,6 +52,7 @@ class ShopBookingsService {
   /// Most rows the list loads at once.
   static const int listLimit = 200;
 
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   // The customer relation is named explicitly (bookings_customer_id_fkey)
