@@ -50,8 +50,11 @@ class SessionController extends ChangeNotifier {
   bool get isStaff => _user?.role.isStaff ?? false;
 
   /// Starts listening to auth changes and loads the current session.
-  /// Safe to call once from main(); never throws.
-  Future<void> start() async {
+  /// Safe to call once from main(); never throws. [minimumWait] keeps the
+  /// app on Splash at least that long (the launching page), even when the
+  /// session loads faster.
+  Future<void> start({Duration minimumWait = Duration.zero}) async {
+    final splashTime = Future<void>.delayed(minimumWait);
     _authSubscription ??= SupabaseService.auth.onAuthStateChange.listen(
       _onAuthChange,
       onError: (Object error) => debugPrint('Auth stream error: $error'),
@@ -61,6 +64,7 @@ class SessionController extends ChangeNotifier {
     } catch (error) {
       debugPrint('Session restore failed: $error');
     }
+    await splashTime;
     _isReady = true;
     notifyListeners();
   }

@@ -37,6 +37,19 @@ void main() {
       expect(Validators.numberRange('5', min: 15, max: 70), isNotNull);
       expect(Validators.numberRange('abc', min: 15, max: 70), isNotNull);
     });
+
+    test('numberRange names the unit and drops ".0"', () {
+      expect(
+        Validators.numberRange(
+          '90',
+          min: 10.0,
+          max: 80.0,
+          fieldName: 'Chest',
+          unit: 'inches',
+        ),
+        'Chest must be between 10 and 80 inches.',
+      );
+    });
   });
 
   test('peso formatter', () {

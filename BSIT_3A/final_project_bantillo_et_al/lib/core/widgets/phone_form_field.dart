@@ -77,6 +77,7 @@ class PhoneFormField extends StatelessWidget {
         labelText:
             labelText ??
             (isRequired ? 'Mobile number *' : 'Mobile number (optional)'),
+        hintText: 'e.g. 09171234567',
         helperText: Validators.phoneHelperText,
         prefixIcon: const Icon(Icons.phone_outlined),
       ),

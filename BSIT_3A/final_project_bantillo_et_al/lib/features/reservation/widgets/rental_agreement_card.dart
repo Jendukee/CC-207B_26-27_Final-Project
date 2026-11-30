@@ -73,15 +73,22 @@ class RentalAgreementCard extends StatelessWidget {
         _field(
           facebook,
           'Facebook account (optional)',
+          hint: 'e.g. facebook.com/juan.delacruz',
           helper: 'The shop may message you here about your rental.',
           maxLength: 200,
         ),
         if (AgreementRules.needsShoeSize(inclusions))
-          _field(shoeSize, 'Shoes size (optional)', maxLength: 20),
+          _field(
+            shoeSize,
+            'Shoes size (optional)',
+            hint: 'e.g. 7 or 38',
+            maxLength: 20,
+          ),
         if (AgreementRules.needsLongSleevesSize(inclusions))
           _field(
             longSleevesSize,
             'Long sleeves size (optional)',
+            hint: 'e.g. Medium or 15.5',
             maxLength: 20,
           ),
         const SizedBox(height: 12),
@@ -93,6 +100,7 @@ class RentalAgreementCard extends StatelessWidget {
   Widget _field(
     TextEditingController controller,
     String label, {
+    String? hint,
     String? helper,
     int maxLength = 100,
     int maxLines = 1,
@@ -104,8 +112,13 @@ class RentalAgreementCard extends StatelessWidget {
         enabled: enabled,
         maxLength: maxLength,
         maxLines: maxLines,
+        textInputAction: TextInputAction.next,
         onChanged: (_) => onChanged(),
-        decoration: InputDecoration(labelText: label, helperText: helper),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          helperText: helper,
+        ),
       ),
     );
   }

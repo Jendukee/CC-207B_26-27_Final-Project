@@ -590,7 +590,13 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
           TextFormField(
             controller: _sizeController,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            decoration: const InputDecoration(hintText: 'e.g. 40R or 16'),
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.next,
+            maxLength: 20,
+            decoration: const InputDecoration(
+              hintText: 'e.g. 40R or 16',
+              counterText: '',
+            ),
             validator: (value) =>
                 (value ?? '').trim().isEmpty ? 'Type the size.' : null,
           ),
@@ -612,6 +618,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         autovalidateMode: AutovalidateMode.onUserInteraction,
         maxLength: ItemFormRules.maxNameLength,
         textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           hintText: 'e.g. Ivory Ball Gown',
           counterText: '',
@@ -663,7 +670,11 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         // UI audit #16: digits and one decimal point (max 2 decimals).
         inputFormatters: Validators.moneyFormatters,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(prefixText: '₱ ', hintText: '0.00'),
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          prefixText: '₱ ',
+          hintText: 'e.g. 2500.00',
+        ),
         validator: ItemFormRules.priceError,
       ),
     );

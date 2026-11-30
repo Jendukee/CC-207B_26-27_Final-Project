@@ -373,7 +373,10 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
             maxLines: 3,
             maxLength: readOnly ? null : ShopSettingsForm.maxAddressLength,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Shop address *'),
+            decoration: const InputDecoration(
+              labelText: 'Shop address *',
+              hintText: 'e.g. 123 Rizal St., Jaro, Iloilo City',
+            ),
             validator: ShopSettingsForm.validateAddress,
           ),
           const SizedBox(height: 12),
@@ -505,6 +508,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
           textInputAction: TextInputAction.done,
           decoration: const InputDecoration(
             labelText: 'Late fee per day *',
+            hintText: 'e.g. 200.00',
             prefixText: '₱ ',
             helperText: 'Pre-filled on the return checklist for each late day.',
             helperMaxLines: 2,

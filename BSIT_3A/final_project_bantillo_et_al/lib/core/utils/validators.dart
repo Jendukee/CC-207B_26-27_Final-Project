@@ -116,23 +116,38 @@ abstract final class Validators {
   }
 
   /// A number between [min] and [max] inclusive (e.g. measurements in
-  /// inches, prices in pesos).
+  /// inches, prices in pesos). [unit] (e.g. "inches") is added to the
+  /// range message so the user knows what to type.
   static String? numberRange(
     String? value, {
     required num min,
     required num max,
     String fieldName = 'Value',
     bool isRequired = true,
+    String? unit,
   }) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return isRequired ? '$fieldName is required.' : null;
     final number = num.tryParse(text);
     if (number == null) return '$fieldName must be a number.';
     if (number < min || number > max) {
-      return '$fieldName must be between $min and $max.';
+      // "10" not "10.0" for whole numbers.
+      String show(num n) => n == n.roundToDouble() ? '${n.toInt()}' : '$n';
+      final suffix = unit == null ? '' : ' $unit';
+      return '$fieldName must be between ${show(min)} and ${show(max)}$suffix.';
     }
     return null;
   }
+
+  /// Example values shown as hints in measurement fields (inches).
+  static const Map<String, String> measurementHints = {
+    'chest': 'e.g. 34',
+    'waist': 'e.g. 28',
+    'hips': 'e.g. 36',
+    'shoulder': 'e.g. 15',
+    'height': 'e.g. 62',
+    'inseam': 'e.g. 30',
+  };
 
   /// Password with a minimum length.
   static String? password(String? value, {int minLength = 8}) {

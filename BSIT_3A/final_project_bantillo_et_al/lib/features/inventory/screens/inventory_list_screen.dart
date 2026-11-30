@@ -377,6 +377,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
     return TextField(
       controller: _searchController,
       onChanged: (_) => setState(() {}),
+      textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         // UI audit #29: a label for screen readers and a hint.
         labelText: 'Search inventory',

@@ -42,8 +42,11 @@ Future<void> main() async {
     return;
   }
 
-  // Load the saved session + role in the background; Splash shows meanwhile.
-  unawaited(SessionController.instance.start());
+  // Load the saved session + role in the background; Splash (the launching
+  // page) shows meanwhile, for at least 3 seconds.
+  unawaited(
+    SessionController.instance.start(minimumWait: const Duration(seconds: 3)),
+  );
 
   runApp(const Orange150App());
 }

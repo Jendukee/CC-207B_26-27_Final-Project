@@ -105,7 +105,10 @@ class _ProfileContactEditorState extends State<_ProfileContactEditor> {
               textInputAction: TextInputAction.next,
               autovalidateMode: AutovalidateMode.onUserInteraction,
               maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Full name *'),
+              decoration: const InputDecoration(
+                labelText: 'Full name *',
+                hintText: 'e.g. Juan Dela Cruz',
+              ),
               validator: (value) =>
                   Validators.required(value, fieldName: 'Full name'),
             ),
