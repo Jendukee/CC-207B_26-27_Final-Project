@@ -67,7 +67,10 @@ void main() {
     );
     expect(find.text('REF O150-0012'), findsOneWidget);
     expect(find.text('Reserved'), findsOneWidget);
-    expect(find.textContaining('Balance ₱875.00', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('Balance ₱875.00', findRichText: true),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

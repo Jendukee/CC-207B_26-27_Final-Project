@@ -80,6 +80,7 @@ class ChecklistScreen extends StatefulWidget {
   State<ChecklistScreen> createState() => _ChecklistScreenState();
 }
 
+/// State for [ChecklistScreen]: loads the booking and saves the release or return checklist.
 class _ChecklistScreenState extends State<ChecklistScreen> {
   final ChecklistService _service = ChecklistService();
   final ImagePicker _picker = ImagePicker();
@@ -118,6 +119,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   String _progress = '';
   String? _saveError;
 
+  /// True for the release (pick-up) checklist, false for the return one.
   bool get _isRelease => widget.kind == ChecklistKind.release;
 
   /// The status the booking must have for this checklist.
@@ -250,8 +252,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     setState(() => _photos.addAll(added));
   }
 
+  /// Removes the photo at [index].
   void _removePhoto(int index) => setState(() => _photos.removeAt(index));
 
+  /// Shows [message] in a snack bar if still on screen.
   void _showSnack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -364,6 +368,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
+  /// Loading, error, or the checklist form.
   Widget _buildBody() {
     if (_loading) return const LoadingView(message: 'Loading booking...');
     final booking = _booking;

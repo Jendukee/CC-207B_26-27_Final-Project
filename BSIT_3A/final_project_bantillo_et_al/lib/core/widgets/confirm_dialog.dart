@@ -42,6 +42,7 @@ Future<bool> showConfirmDialog(
   return result == true;
 }
 
+/// The dialog body behind [showConfirmDialog]: X, title, message and two buttons.
 class _ConfirmDialog extends StatelessWidget {
   const _ConfirmDialog({
     required this.title,

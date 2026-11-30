@@ -33,6 +33,7 @@ Future<ProfileContactUpdate?> showProfileContactEditor(
   );
 }
 
+/// The contact edit form shown by [showProfileContactEditor].
 class _ProfileContactEditor extends StatefulWidget {
   const _ProfileContactEditor({
     required this.fullName,
@@ -48,6 +49,7 @@ class _ProfileContactEditor extends StatefulWidget {
   State<_ProfileContactEditor> createState() => _ProfileContactEditorState();
 }
 
+/// State for [_ProfileContactEditor]: the fields and their validation.
 class _ProfileContactEditorState extends State<_ProfileContactEditor> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
@@ -74,6 +76,7 @@ class _ProfileContactEditorState extends State<_ProfileContactEditor> {
     super.dispose();
   }
 
+  /// Validates and returns the edited contact details.
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     String? orNull(TextEditingController c) =>

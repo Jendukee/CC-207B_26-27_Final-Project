@@ -33,6 +33,7 @@ class BookingFilterBar extends StatefulWidget {
   State<BookingFilterBar> createState() => _BookingFilterBarState();
 }
 
+/// State for [BookingFilterBar]: the search text and its debounce.
 class _BookingFilterBarState extends State<BookingFilterBar> {
   late final TextEditingController _search = TextEditingController(
     text: widget.filter.query,

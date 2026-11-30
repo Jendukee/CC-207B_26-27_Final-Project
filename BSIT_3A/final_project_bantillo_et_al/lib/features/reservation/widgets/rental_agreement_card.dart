@@ -89,6 +89,7 @@ class RentalAgreementCard extends StatelessWidget {
     );
   }
 
+  /// A text field for the agreement form.
   Widget _field(
     TextEditingController controller,
     String label, {

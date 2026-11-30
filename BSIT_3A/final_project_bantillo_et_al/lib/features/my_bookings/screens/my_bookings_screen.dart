@@ -23,6 +23,7 @@ import 'package:orange150_rental/features/my_bookings/widgets/booking_card.dart'
 import 'package:orange150_rental/shared/models/customer_booking_tab.dart';
 import 'package:orange150_rental/core/theme/customer_colors.dart';
 
+/// The customer's bookings, split into tabs (To Pay, Reserved, and so on).
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({
     super.key,
@@ -36,6 +37,7 @@ class MyBookingsScreen extends StatefulWidget {
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
 
+/// State for [MyBookingsScreen]: the tab controller and the bookings load.
 class _MyBookingsScreenState extends State<MyBookingsScreen>
     with SingleTickerProviderStateMixin {
   final _service = MyBookingsService();
@@ -46,8 +48,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     initialIndex: widget.initialTab.index,
   );
 
-  /// How many bookings are in To pay (the count badge on that tab).
-  int _toPayCount = 0;
+  /// How many bookings each tab has (the count badges, as on Profile).
+  Map<CustomerBookingTab, int> _counts = const {};
 
   @override
   void initState() {
@@ -55,17 +57,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     _future = _track(_service.listMyBookings());
   }
 
-  /// Keeps [_toPayCount] in step with the loaded bookings.
+  /// Keeps [_counts] in step with the loaded bookings (same count as the
+  /// Profile shortcuts: CustomerBookingTab.countAll).
   Future<List<MyBooking>> _track(Future<List<MyBooking>> future) {
     future.then((all) {
       if (!mounted) return;
       setState(
-        () => _toPayCount = all
-            .where(
-              (b) =>
-                  CustomerBookingTab.of(b.booking) == CustomerBookingTab.toPay,
-            )
-            .length,
+        () => _counts = CustomerBookingTab.countAll(all.map((b) => b.booking)),
       );
     }, onError: (_) {});
     return future;
@@ -86,6 +84,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     super.dispose();
   }
 
+  /// Reloads the bookings (pull to refresh).
   Future<void> _reload() async {
     final next = _track(_service.listMyBookings());
     setState(() => _future = next);
@@ -96,6 +95,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     }
   }
 
+  /// Opens [booking] and reloads when coming back.
   Future<void> _openDetails(MyBooking booking) async {
     await context.pushNamed(
       RouteNames.customerBookingDetails,
@@ -153,11 +153,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
               dividerColor: CustomerColors.border,
               tabs: [
                 for (final tab in CustomerBookingTab.values)
-                  tab == CustomerBookingTab.toPay && _toPayCount > 0
-                      // Figma: a small pink count badge next to "To pay".
+                  (_counts[tab] ?? 0) > 0
+                      // A small pink count badge next to the label, on
+                      // every tab that has bookings (hidden at 0).
                       ? Tab(
                           child: Semantics(
-                            label: '${tab.label}, $_toPayCount',
+                            label: '${tab.label}, ${_counts[tab]}',
                             excludeSemantics: true,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -177,7 +178,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    '$_toPayCount',
+                                    '${_counts[tab]}',
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: CustomerColors.brand,
@@ -226,6 +227,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     );
   }
 
+  /// The bookings for one tab, or an empty message.
   Widget _tabList(CustomerBookingTab tab, List<MyBooking> bookings) {
     return RefreshIndicator(
       onRefresh: _reload,

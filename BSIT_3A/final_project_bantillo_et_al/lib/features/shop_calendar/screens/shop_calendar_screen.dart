@@ -79,6 +79,7 @@ class ShopCalendarScreen extends StatefulWidget {
   State<ShopCalendarScreen> createState() => _ShopCalendarScreenState();
 }
 
+/// State for [ShopCalendarScreen]: the month in view and its bookings.
 class _ShopCalendarScreenState extends State<ShopCalendarScreen> {
   final ShopCalendarService _service = ShopCalendarService();
 

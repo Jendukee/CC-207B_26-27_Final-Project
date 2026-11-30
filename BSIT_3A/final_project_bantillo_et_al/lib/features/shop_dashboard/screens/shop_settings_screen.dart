@@ -61,6 +61,7 @@ class ShopSettingsScreen extends StatefulWidget {
   State<ShopSettingsScreen> createState() => _ShopSettingsScreenState();
 }
 
+/// State for [ShopSettingsScreen]: the form fields, load and save.
 class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
   late final ShopSettingsService _service =
       widget.service ?? ShopSettingsService.instance;
@@ -99,6 +100,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     super.dispose();
   }
 
+  /// Rebuilds when a field changes (enables Save).
   void _onEdited() => setState(() {});
 
   /// Loads from the database (not the cached defaults), with Retry.
@@ -155,6 +157,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     );
   }
 
+  /// Adds an empty contact number field.
   void _addNumber() => setState(
     () => _numbers = [
       ..._numbers,
@@ -162,6 +165,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     ],
   );
 
+  /// Removes the contact number field at [index].
   void _removeNumber(int index) {
     final removed = _numbers[index];
     setState(() => _numbers = [..._numbers]..removeAt(index));
@@ -169,12 +173,14 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
   }
 
+  /// Shows [text] in a snack bar.
   void _snack(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Validates and saves the settings, then shows the result.
   Future<void> _save() async {
     if (_saving) return;
     FocusScope.of(context).unfocus();
@@ -256,6 +262,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     );
   }
 
+  /// Loading, error, or the settings form (read only for staff).
   Widget _body() {
     if (_loading) return const LoadingView(message: 'Loading shop settings...');
     if (_loadError != null) {
@@ -349,6 +356,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 1. Shop details -----------------------------------------------------------
 
+  /// The shop name, address and contact numbers card.
   Widget _shopDetails(bool readOnly) {
     final canAdd =
         !readOnly && _numbers.length < ShopSettingsForm.maxContactNumbers;
@@ -441,6 +449,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 2. Shop hours -------------------------------------------------------------
 
+  /// The shop hours card.
   Widget _shopHours(bool readOnly) => _card(
     title: 'Shop hours',
     child: TextFormField(
@@ -458,6 +467,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 3. Booking rules ----------------------------------------------------------
 
+  /// The booking rules card (payment deadline and so on).
   Widget _bookingRules(bool readOnly) => _card(
     title: 'Booking rules',
     child: Column(
@@ -507,6 +517,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
 
   // 4. Rental terms (read-only) -----------------------------------------------
 
+  /// The rental terms card.
   Widget _rentalTerms() => _card(
     title: 'Rental terms',
     child: Column(

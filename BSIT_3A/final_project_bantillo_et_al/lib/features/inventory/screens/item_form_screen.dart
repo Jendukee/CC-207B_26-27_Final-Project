@@ -40,12 +40,14 @@ class ItemFormScreen extends StatefulWidget {
 
   final String? itemId;
 
+  /// True when an existing item is being edited (not added).
   bool get isEditing => itemId != null;
 
   @override
   State<ItemFormScreen> createState() => _ItemFormScreenState();
 }
 
+/// State for [ItemFormScreen]: form fields, photos and the save flow.
 class _ItemFormScreenState extends State<ItemFormScreen> {
   final InventoryService _service = InventoryService();
   final ImagePicker _picker = ImagePicker();
@@ -121,6 +123,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     super.dispose();
   }
 
+  /// Loads the item being edited into the form.
   Future<void> _loadItem() async {
     setState(() {
       _isLoading = true;
@@ -247,12 +250,14 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  /// Removes a saved photo at [index] (deleted on save).
   void _removeExistingPhoto(int index) {
     setState(() {
       _existingPhotoUrls.removeAt(index);
     });
   }
 
+  /// Removes a newly picked photo at [index].
   void _removeNewPhoto(int index) {
     setState(() {
       _newPhotos.removeAt(index);
@@ -318,6 +323,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     return confirmed == true;
   }
 
+  /// Validates, confirms retiring if needed, then saves the item and photos.
   Future<void> _saveItem() async {
     if (!_formKey.currentState!.validate()) return;
     if (!await _confirmRetireIfNeeded() || !mounted) return;

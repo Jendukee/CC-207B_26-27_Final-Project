@@ -23,6 +23,7 @@ class PhotoCarousel extends StatefulWidget {
   State<PhotoCarousel> createState() => _PhotoCarouselState();
 }
 
+/// State for [PhotoCarousel]: the photo page in view.
 class _PhotoCarouselState extends State<PhotoCarousel> {
   int _page = 0;
 

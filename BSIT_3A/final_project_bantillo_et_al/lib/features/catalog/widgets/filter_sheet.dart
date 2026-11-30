@@ -69,6 +69,7 @@ Future<ItemFilter?> showFilterPopover(
   );
 }
 
+/// The filter sheet body: edits a copy of [initial] and pops it on Apply.
 class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.initial, required this.sizesByAge});
 
@@ -79,6 +80,7 @@ class _FilterSheet extends StatefulWidget {
   State<_FilterSheet> createState() => _FilterSheetState();
 }
 
+/// State for [_FilterSheet]: the draft filter being edited.
 class _FilterSheetState extends State<_FilterSheet> {
   /// The draft filter; only returned when Apply is pressed.
   late ItemFilter _draft = widget.initial;

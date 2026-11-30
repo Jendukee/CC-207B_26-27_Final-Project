@@ -180,6 +180,7 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  /// Shown when the item has no photo or it fails to load.
   Widget _placeholder(ThemeData theme) => ColoredBox(
     color: theme.colorScheme.surfaceContainerHighest,
     child: Center(

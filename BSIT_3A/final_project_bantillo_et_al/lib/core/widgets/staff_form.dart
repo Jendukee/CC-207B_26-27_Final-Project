@@ -25,6 +25,7 @@ const Color _fieldBorder = Color(0xFFDED7D9);
 /// [base] with the design's input look applied.
 ThemeData staffFormTheme(ThemeData base) {
   const radius = BorderRadius.all(Radius.circular(8));
+  // The outlined border used for every field state, in [color].
   OutlineInputBorder border(Color color, [double width = 0.8]) =>
       OutlineInputBorder(
         borderRadius: radius,
@@ -129,6 +130,7 @@ class StaffChoiceGroup<T> extends StatelessWidget {
     );
   }
 
+  /// One option button; [value] is chosen when it equals [selected].
   Widget _button(T value) {
     final chosen = value == selected;
     return Semantics(

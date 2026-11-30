@@ -1,3 +1,7 @@
+// AI style assistant: a chat where customers ask about outfits and
+// renting. Messages go to AssistantService; AI replies carry the
+// "AI-generated" label, and failures show a notice with Retry.
+
 import 'package:flutter/material.dart';
 
 import 'package:orange150_rental/core/theme/app_colors.dart';
@@ -6,6 +10,7 @@ import 'package:orange150_rental/core/theme/customer_colors.dart';
 import 'package:orange150_rental/core/widgets/contact_shop.dart';
 import 'package:orange150_rental/features/assistant/services/assistant_service.dart';
 
+/// The AI style assistant chat screen (customer side).
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
 
@@ -13,6 +18,7 @@ class AssistantScreen extends StatefulWidget {
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
+/// One chat bubble: who sent it and whether it is an AI reply or an error.
 class _ChatMessage {
   final String text;
   final bool isUser;
@@ -30,6 +36,7 @@ class _ChatMessage {
   });
 }
 
+/// State for [AssistantScreen]: the message list, the input and the send flow.
 class _AssistantScreenState extends State<AssistantScreen> {
   final AssistantService _assistantService = AssistantService();
   final TextEditingController _controller = TextEditingController();
@@ -62,6 +69,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     super.dispose();
   }
 
+  /// Scrolls to the newest message after the next frame.
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -74,14 +82,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
   }
 
+  /// Sends the typed text (or [suggestedMessage]) to the assistant.
+  /// [retry] resends without adding the user bubble again.
   Future<void> _sendMessage({
     String? suggestedMessage,
     bool retry = false,
   }) async {
     final message = (suggestedMessage ?? _controller.text).trim();
 
+    // Ignore blank input and double sends while a reply is loading.
     if (message.isEmpty || _isLoading) return;
 
+    // Show the user's bubble right away and switch to the loading state.
     setState(() {
       if (!retry) {
         _messages.add(_ChatMessage(text: message, isUser: true));
@@ -96,6 +108,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     try {
       final reply = await _assistantService.sendMessage(message);
 
+      // The user may have left the screen while waiting.
       if (!mounted) return;
 
       setState(() {
@@ -105,6 +118,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     } catch (error) {
       if (!mounted) return;
 
+      // Error state: keep the message so Retry can resend it.
       setState(() {
         _isLoading = false;
         _failedMessage = message;
@@ -123,6 +137,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _scrollToBottom();
   }
 
+  /// Removes the last error and resends the message that failed.
   void _retryMessage() {
     final message = _failedMessage;
     if (message == null || _isLoading) return;
@@ -189,6 +204,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
 
+          // The conversation; the typing bubble is an extra last row.
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -206,6 +222,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
 
+          // Error state: offer to resend the failed message.
           if (_failedMessage != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -216,6 +233,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ),
             ),
 
+          // Empty chat (only the welcome): suggested first questions.
           if (_messages.length == 1 && !_isLoading)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -238,6 +256,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
+  /// One chat bubble: user messages on the right, assistant on the left.
   Widget _buildMessageBubble(_ChatMessage message) {
     final isUser = message.isUser;
 
@@ -295,6 +314,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
+  /// The "Thinking..." bubble shown while a reply is loading.
   Widget _buildTypingIndicator() {
     return Align(
       alignment: Alignment.centerLeft,
@@ -317,6 +337,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
+  /// The text field and Send button at the bottom.
   Widget _buildInput(ThemeData theme) {
     return SafeArea(
       child: Container(

@@ -125,6 +125,7 @@ class ProfileService {
     return DataDeletionRequest.fromMap(row);
   }
 
+  /// The signed-in user; throws when no one is signed in.
   User _requireUser() {
     final user = _client.auth.currentUser;
     if (user == null) {

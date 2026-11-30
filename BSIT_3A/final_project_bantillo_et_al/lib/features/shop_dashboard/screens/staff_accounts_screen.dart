@@ -17,8 +17,9 @@
 // * States: skeleton cards while loading, "No staff yet. Add a staff
 //   account." when only the owner is listed, error with Retry. Pull to
 //   refresh reloads. Success snackbars after each action (H1, H9).
-// * Same look as the rest of the staff side: BrandAppBar, light grey page,
-//   SectionCards (H4).
+// * Figma "Staff Accounts": white page with an outlined panel; the info
+//   note (grey box) is at the top with "+ Add account" under it on the right,
+//   then the account cards. A refresh button in the header reloads (H4).
 //
 // Data: StaffAccountsService -> list_staff() (0017) and manage-staff.
 //
@@ -34,7 +35,6 @@ import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
 import 'package:orange150_rental/core/widgets/empty_view.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/list_skeleton.dart';
-import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/features/shop_dashboard/models/staff_member.dart';
 import 'package:orange150_rental/features/shop_dashboard/services/staff_accounts_service.dart';
 import 'package:orange150_rental/features/shop_dashboard/widgets/add_staff_sheet.dart';
@@ -68,6 +68,7 @@ class StaffAccountsScreen extends StatefulWidget {
   State<StaffAccountsScreen> createState() => _StaffAccountsScreenState();
 }
 
+/// State for [StaffAccountsScreen]: the staff list and owner actions.
 class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
   final StaffAccountsService _service = StaffAccountsService();
 
@@ -77,6 +78,7 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
   /// The account an action is being saved for (spinner on its card).
   String? _busyId;
 
+  /// True when the signed-in user is the owner.
   bool get _isOwner => SessionController.instance.user?.role == UserRole.owner;
 
   @override
@@ -93,6 +95,7 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
     return future.then((_) {}, onError: (_) {});
   }
 
+  /// Shows [text] in a snack bar.
   void _snack(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -101,6 +104,7 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
 
   // "Add staff" ----------------------------------------------------------------
 
+  /// Opens the add staff sheet and reloads after a new account.
   Future<void> _addStaff() async {
     final created = await showAddStaffSheet(
       context,
@@ -163,6 +167,7 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
 
   // Card menu ------------------------------------------------------------------
 
+  /// Runs a menu action (reset password, disable, enable) on [member].
   Future<void> _onAction(StaffMember member, StaffAction action) async {
     switch (action) {
       case StaffAction.resetPassword:
@@ -234,26 +239,90 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
   Widget build(BuildContext context) {
     final owner = _isOwner;
     return Scaffold(
-      // Same grey page as the other staff screens.
-      backgroundColor: AppColors.blush, // staff page color (Figma)
-      appBar: const BrandAppBar(
-        title: 'Staff accounts',
+      backgroundColor: Colors.white, // Figma "Staff Accounts"
+      appBar: BrandAppBar(
+        title: 'Staff Accounts',
         backgroundColor: AppColors.maroonDeep, // as on the Dashboard
         showLogo: false, // no hanger mark on staff headers
+        actions: [
+          if (owner)
+            IconButton(
+              tooltip: 'Refresh',
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh),
+            ),
+        ],
       ),
-      floatingActionButton: owner
-          ? FloatingActionButton.extended(
-              onPressed: _addStaff,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Add staff'),
-            )
-          : null,
       body: owner
-          ? _list()
+          ? _panel(_list())
           : const EmptyView(
               icon: Icons.lock_outline,
               message: StaffAccountsScreen.ownerOnlyMessage,
             ),
+    );
+  }
+
+  /// Figma: the content sits in a white panel with a thin grey outline,
+  /// centred, from the header down to the bottom.
+  Widget _panel(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 680),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFB3B3B3)),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(10),
+          ),
+        ),
+        child: child,
+      ),
+    ),
+  );
+
+  /// The info note, then "+ Add account" under it on the right.
+  Widget _header() {
+    const note = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color(0xFFECE6E7),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        child: Text(
+          'Staff can manage bookings, payments, checklists and '
+          'inventory. Only the owner can add staff, reset '
+          'passwords or disable accounts.',
+          style: TextStyle(
+            color: AppColors.inkDark,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+    final add = FilledButton.icon(
+      onPressed: _addStaff,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.maroon,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: const TextStyle(fontSize: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      icon: const Icon(Icons.add, size: 18),
+      label: const Text('Add account'),
+    );
+    // Figma: the note across the top, the button under it on the right.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        note,
+        const SizedBox(height: 32),
+        Align(alignment: Alignment.centerRight, child: add),
+      ],
     );
   }
 
@@ -284,21 +353,14 @@ class _StaffAccountsScreenState extends State<StaffAccountsScreen> {
           onRefresh: _reload,
           child: Center(
             child: ConstrainedBox(
-              // Readable width on laptops.
-              constraints: const BoxConstraints(maxWidth: 720),
+              // Figma: the cards are narrower than the panel.
+              constraints: const BoxConstraints(maxWidth: 600),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                // Bottom space so the last card is not under "Add staff".
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
                 children: [
-                  const SectionCard(
-                    margin: EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Staff can manage bookings, payments, checklists and '
-                      'inventory. Only the owner can add staff, reset '
-                      'passwords or disable accounts.',
-                    ),
-                  ),
+                  _header(),
+                  const SizedBox(height: 16),
                   for (final m in members)
                     StaffMemberCard(
                       member: m,

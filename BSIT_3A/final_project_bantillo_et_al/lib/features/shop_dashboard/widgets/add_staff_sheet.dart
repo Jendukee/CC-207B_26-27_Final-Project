@@ -1,4 +1,4 @@
-// The "Add staff" bottom sheet (More -> Staff accounts, owner only). The
+// The "Add Staff" modal (More -> Staff accounts, owner only). The
 // owner creates the staff login directly; staff do not register first.
 //
 //   Add staff
@@ -43,13 +43,21 @@ Future<NewStaff?> showAddStaffSheet(
   BuildContext context, {
   required Future<String?> Function(NewStaff staff) onSubmit,
 }) {
-  return showModalBottomSheet<NewStaff>(
+  // Figma "Add Staff": a centred white modal (was a bottom sheet).
+  return showDialog<NewStaff>(
     context: context,
-    isScrollControlled: true, // moves up with the keyboard
-    showDragHandle: true,
-    builder: (sheetContext) => Theme(
-      data: staffFormTheme(Theme.of(sheetContext)),
-      child: AddStaffSheet(onSubmit: onSubmit),
+    builder: (dialogContext) => Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Theme(
+          data: staffFormTheme(Theme.of(dialogContext)),
+          child: AddStaffSheet(onSubmit: onSubmit),
+        ),
+      ),
     ),
   );
 }
@@ -66,6 +74,7 @@ class AddStaffSheet extends StatefulWidget {
   State<AddStaffSheet> createState() => _AddStaffSheetState();
 }
 
+/// State for [AddStaffSheet]: the new staff form and its server error.
 class _AddStaffSheetState extends State<AddStaffSheet> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
@@ -86,6 +95,7 @@ class _AddStaffSheetState extends State<AddStaffSheet> {
     super.dispose();
   }
 
+  /// Validates and creates the staff account; shows server errors in the sheet.
   Future<void> _submit() async {
     if (_sending) return;
     setState(() => _serverError = null);
@@ -113,107 +123,162 @@ class _AddStaffSheetState extends State<AddStaffSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      // Keeps the fields and button above the keyboard.
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+    // Figma: light grey filled fields with a thin grey outline.
+    const fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(6)),
+      borderSide: BorderSide(color: Color(0xFFB3B3B3)),
+    );
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          filled: true,
+          fillColor: const Color(0xFFF7F7F7),
+          isDense: true,
+          border: fieldBorder,
+          enabledBorder: fieldBorder,
+          disabledBorder: fieldBorder,
+        ),
       ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: AutofillGroup(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text('Add staff', style: theme.textTheme.titleLarge),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Create a sign-in for a staff member. They can then use '
-                  'Staff sign in with this email and password.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _name,
-                  enabled: !_sending,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    labelText: 'Full name *',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: StaffName.validate,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _email,
-                  enabled: !_sending,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  autocorrect: false,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    labelText: 'Email *',
-                    prefixIcon: Icon(Icons.mail_outline),
-                  ),
-                  validator: StaffEmail.validate,
-                ),
-                const SizedBox(height: 12),
-                PhoneFormField(controller: _phone, enabled: !_sending),
-                const SizedBox(height: 12),
-                StaffPasswordField(
-                  controller: _password,
-                  label: 'Password *',
-                  helperText: StaffPassword.helper,
-                  enabled: !_sending,
-                  validator: StaffPassword.validate,
-                ),
-                const SizedBox(height: 12),
-                StaffPasswordField(
-                  controller: _confirm,
-                  label: 'Confirm password *',
-                  enabled: !_sending,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
-                  validator: (value) =>
-                      StaffPassword.validateConfirm(value, _password.text),
-                ),
-                if (_serverError != null) ...[
-                  const SizedBox(height: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: AutofillGroup(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _serverError!,
-                      style: const TextStyle(color: AppColors.deepRed),
+                    header: true,
+                    child: const Text(
+                      'Add Staff',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.maroon,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ],
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _sending ? null : _submit,
-                  icon: _sending
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            semanticsLabel: 'Creating',
-                          ),
-                        )
-                      : const Icon(Icons.person_add_alt_1),
-                  label: Text(
-                    _sending ? 'Creating...' : 'Create staff account',
+                  const SizedBox(height: 20),
+                  Text(
+                    'Create a sign-in for a staff member. They can then use '
+                    'Staff sign in with this email and password.',
+                    style: theme.textTheme.bodyMedium,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: _name,
+                    enabled: !_sending,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: const InputDecoration(
+                      labelText: 'Full name *',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: StaffName.validate,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _email,
+                    enabled: !_sending,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    autocorrect: false,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: const InputDecoration(
+                      labelText: 'Email *',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
+                    validator: StaffEmail.validate,
+                  ),
+                  const SizedBox(height: 12),
+                  PhoneFormField(controller: _phone, enabled: !_sending),
+                  const SizedBox(height: 12),
+                  StaffPasswordField(
+                    controller: _password,
+                    label: 'Password *',
+                    helperText: StaffPassword.helper,
+                    enabled: !_sending,
+                    validator: StaffPassword.validate,
+                  ),
+                  const SizedBox(height: 12),
+                  StaffPasswordField(
+                    controller: _confirm,
+                    label: 'Confirm password *',
+                    enabled: !_sending,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    validator: (value) =>
+                        StaffPassword.validateConfirm(value, _password.text),
+                  ),
+                  if (_serverError != null) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _serverError!,
+                        style: const TextStyle(color: AppColors.deepRed),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+                  // Figma: Cancel (black outline) and Create, side by side.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _sending
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            minimumSize: const Size(0, 44),
+                            side: const BorderSide(color: Colors.black),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _sending ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.maroonDeep,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          // Spinner only while saving (no icon otherwise).
+                          icon: _sending
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    semanticsLabel: 'Creating',
+                                  ),
+                                )
+                              : null,
+                          label: Text(
+                            _sending ? 'Creating...' : 'Create staff account',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

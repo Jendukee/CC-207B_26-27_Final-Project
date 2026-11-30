@@ -67,6 +67,7 @@ class RecordPaymentScreen extends StatefulWidget {
   State<RecordPaymentScreen> createState() => _RecordPaymentScreenState();
 }
 
+/// State for [RecordPaymentScreen]: loads the booking and saves a payment.
 class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   final ShopBookingsService _service = ShopBookingsService();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -259,6 +260,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     );
   }
 
+  /// Loading, error, or the payment form.
   Widget _buildBody() {
     if (_loading) return const LoadingView(message: 'Loading booking...');
     final booking = _booking;

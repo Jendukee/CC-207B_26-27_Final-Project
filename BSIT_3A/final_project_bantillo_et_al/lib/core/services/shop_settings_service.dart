@@ -110,6 +110,7 @@ class ShopSettingsService extends ChangeNotifier {
   Future<ShopSettings> fetch() =>
       _inFlight ??= _read().whenComplete(() => _inFlight = null);
 
+  /// Reads the settings row (defaults when there is none) and caches it.
   Future<ShopSettings> _read() async {
     try {
       final row = await _api.readRow();
@@ -156,6 +157,7 @@ class ShopSettingsService extends ChangeNotifier {
     }
   }
 
+  /// Stores [settings] as current and tells listeners.
   void _set(ShopSettings settings) {
     _current = settings;
     _loaded = true;

@@ -50,6 +50,7 @@ class ShopBookingsListScreen extends StatefulWidget {
   State<ShopBookingsListScreen> createState() => _ShopBookingsListScreenState();
 }
 
+/// State for [ShopBookingsListScreen]: the filter, the list and the selected booking.
 class _ShopBookingsListScreenState extends State<ShopBookingsListScreen> {
   final ShopBookingsService _service = ShopBookingsService();
 

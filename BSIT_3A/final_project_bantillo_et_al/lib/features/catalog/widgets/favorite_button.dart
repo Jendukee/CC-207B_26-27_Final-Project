@@ -48,6 +48,7 @@ class FavoriteButton extends StatelessWidget {
   /// For tests; null uses [FavoritesController.instance].
   final FavoritesController? controller;
 
+  /// The given controller, or the shared one.
   FavoritesController get _controller =>
       controller ?? FavoritesController.instance;
 

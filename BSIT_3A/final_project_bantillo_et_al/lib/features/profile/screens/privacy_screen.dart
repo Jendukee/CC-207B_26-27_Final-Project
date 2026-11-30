@@ -30,6 +30,7 @@ class PrivacyScreen extends StatefulWidget {
   State<PrivacyScreen> createState() => _PrivacyScreenState();
 }
 
+/// State for [PrivacyScreen]: consent and data deletion requests.
 class _PrivacyScreenState extends State<PrivacyScreen> {
   final ProfileService _service = ProfileService();
   late Future<ProfileData> _profile = _service.getProfileData();
@@ -37,11 +38,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       .getOpenDeletionRequest();
   bool _busy = false;
 
+  /// Reloads the profile and the open deletion request.
   void _reload() => setState(() {
     _profile = _service.getProfileData();
     _request = _service.getOpenDeletionRequest();
   });
 
+  /// Shows [message] in a snack bar if still on screen.
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -49,6 +52,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Gives or withdraws privacy consent (withdrawing asks first).
   Future<void> _updatePrivacyConsent(bool consented) async {
     if (!consented) {
       final confirmed = await showConfirmDialog(
@@ -85,6 +89,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     }
   }
 
+  /// Asks for an optional reason, then sends a data deletion request.
   Future<void> _requestDeletion() async {
     final reasonController = TextEditingController();
     final reason = await showDialog<String>(
@@ -212,6 +217,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     );
   }
 
+  /// The data deletion tile: loading, the open request, or a request button.
   Widget _deletionSection(EdgeInsets gap) {
     return FutureBuilder<DataDeletionRequest?>(
       future: _request,

@@ -28,6 +28,7 @@ class ReportsException implements Exception {
 
 /// Read-only report queries (staff/owner only).
 class ReportsService {
+  /// Shared Supabase client.
   SupabaseClient get _db => SupabaseService.client;
 
   /// Rentals (rented out or returned bookings) per pick-up month, oldest

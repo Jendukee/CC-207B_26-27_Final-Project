@@ -38,6 +38,7 @@ class FavoritesService implements FavoritesApi {
   // Read lazily, so creating the service never needs Supabase (tests).
   SupabaseClient get _db => client ?? SupabaseService.client;
 
+  /// The signed-in user id; throws when no one is signed in.
   String get _userId {
     final id = _db.auth.currentUser?.id;
     if (id == null) throw StateError('Sign in to save favorites.');

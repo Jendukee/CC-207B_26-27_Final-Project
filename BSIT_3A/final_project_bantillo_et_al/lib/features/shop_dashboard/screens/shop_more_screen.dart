@@ -20,7 +20,7 @@ import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/services/session_controller.dart';
 import 'package:orange150_rental/core/theme/app_colors.dart';
 import 'package:orange150_rental/core/widgets/brand_app_bar.dart';
-import 'package:orange150_rental/features/shop_dashboard/shop_dashboard_routes.dart';
+import 'package:orange150_rental/features/routes/shop_dashboard_routes.dart';
 import 'package:orange150_rental/shared/models/app_user.dart';
 
 /// The staff "More" screen.

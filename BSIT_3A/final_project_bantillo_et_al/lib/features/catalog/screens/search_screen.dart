@@ -15,7 +15,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/router/route_names.dart';
 import 'package:orange150_rental/core/theme/customer_colors.dart';
-import 'package:orange150_rental/features/catalog/catalog_routes.dart';
+import 'package:orange150_rental/features/routes/catalog_routes.dart';
 import 'package:orange150_rental/features/catalog/models/item_filter.dart';
 import 'package:orange150_rental/features/catalog/services/catalog_service.dart';
 import 'package:orange150_rental/features/catalog/services/recent_searches.dart';
@@ -56,6 +56,7 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
+/// State for [SearchScreen]: the search text and suggestions.
 class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _text = TextEditingController(
     text: widget.initialQuery,

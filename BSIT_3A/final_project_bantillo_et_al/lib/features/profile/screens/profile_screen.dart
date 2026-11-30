@@ -27,7 +27,7 @@ import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
 import 'package:orange150_rental/core/widgets/sign_in_prompt.dart';
 import 'package:orange150_rental/features/profile/models/profile_data.dart';
-import 'package:orange150_rental/features/profile/profile_routes.dart';
+import 'package:orange150_rental/features/routes/profile_routes.dart';
 import 'package:orange150_rental/features/profile/services/profile_service.dart';
 import 'package:orange150_rental/features/profile/widgets/profile_contact_editor.dart';
 import 'package:orange150_rental/features/profile/widgets/profile_measurements_editor.dart';
@@ -42,6 +42,7 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+/// State for [ProfileScreen]: loads the profile and booking counts per user.
 class _ProfileScreenState extends State<ProfileScreen> {
   final ProfileService _service = ProfileService();
   Future<ProfileData>? _profileFuture;
@@ -49,18 +50,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _loadedForUserId;
   bool _busy = false;
 
+  /// Starts loading [userId]'s profile and booking counts.
   void _loadForUser(String userId) {
     _loadedForUserId = userId;
     _profileFuture = _service.getProfileData();
     _countsFuture = _service.bookingCounts();
   }
 
+  /// Reloads for the signed-in user (pull to refresh).
   void _refresh() {
     final userId = SessionController.instance.user?.id;
     if (userId == null) return;
     setState(() => _loadForUser(userId));
   }
 
+  /// Shows [message] in a snack bar if still on screen.
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -68,6 +72,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Opens the contact editor and saves the changes.
   Future<void> _editContact(ProfileData profile) async {
     final update = await showProfileContactEditor(
       context,
@@ -100,6 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Opens the measurements editor and saves the changes.
   Future<void> _editMeasurements(ProfileData profile) async {
     final updated = await showProfileMeasurementsEditor(
       context,
@@ -125,6 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Shows the rental terms in a dialog.
   void _showTerms() {
     showDialog<void>(
       context: context,
@@ -240,6 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// The profile page for a loaded profile.
   Widget _content(ProfileData profile, ThemeData theme) {
     final name = profile.fullName.trim();
     final phone = profile.phone?.trim() ?? '';
@@ -420,6 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// The booking count per tab, shown on the My Bookings card.
   Widget _bookingCounts(ThemeData theme) {
     return FutureBuilder<Map<CustomerBookingTab, int>>(
       future: _countsFuture,
@@ -487,6 +496,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// One menu row with an icon, title and subtitle.
   Widget _tile(
     IconData icon,
     String title,

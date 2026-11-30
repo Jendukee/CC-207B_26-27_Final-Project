@@ -35,6 +35,7 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
+/// State for [RegisterScreen]: form fields, busy flag and sign-up errors.
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -271,24 +272,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Create account'),
+                    : const Text('Sign up'),
               ),
-              const SizedBox(height: 12),
-              TextButton(
-                style: authLinkStyle,
+              const SizedBox(height: 20),
+              // Figma: only the bold "Sign in" is the link.
+              AuthLinkRow(
+                prompt: 'Already have an account?',
+                action: 'Sign in',
                 onPressed: () => context.goNamed(
                   RouteNames.login,
                   queryParameters: {
                     if (widget.from != null) 'from': widget.from!,
                   },
                 ),
-                child: const Text('Already have an account? Sign in'),
               ),
+              const SizedBox(height: 12),
               // Customer redesign 2: leave without an account (H3).
-              TextButton(
-                style: authLinkStyle,
-                onPressed: () => context.go(RoutePaths.browse),
-                child: const Text('Continue browsing as guest'),
+              Center(
+                child: OutlinedButton(
+                  style: authGuestStyle,
+                  onPressed: () => context.go(RoutePaths.browse),
+                  child: const Text('Continue browsing as guest'),
+                ),
               ),
             ],
           ),
@@ -320,6 +325,7 @@ class _ConsentField extends StatelessWidget {
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Figma: a square black-outlined box with small grey text.
           CheckboxListTile(
             value: value,
             onChanged: (checked) {
@@ -328,13 +334,22 @@ class _ConsentField extends StatelessWidget {
             },
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
+            dense: true,
+            activeColor: CustomerColors.brand,
+            side: const BorderSide(color: Colors.black, width: 1.5),
+            checkboxShape: const RoundedRectangleBorder(),
             title: const Text(
               'I agree that Orange 150 may store and use my personal data '
               'and measurements to process my rentals.',
+              style: TextStyle(color: Color(0xFF3D3D3D), fontSize: 12),
             ),
           ),
           TextButton(
             onPressed: onReadNotice,
+            style: TextButton.styleFrom(
+              foregroundColor: CustomerColors.brand,
+              textStyle: const TextStyle(fontSize: 12),
+            ),
             child: const Text('Read the privacy notice'),
           ),
           if (field.hasError)

@@ -38,6 +38,7 @@ class InventoryListScreen extends StatefulWidget {
   State<InventoryListScreen> createState() => _InventoryListScreenState();
 }
 
+/// State for [InventoryListScreen]: loads items and applies search and filters.
 class _InventoryListScreenState extends State<InventoryListScreen> {
   final InventoryService _inventoryService = InventoryService();
   final TextEditingController _searchController = TextEditingController();
@@ -65,6 +66,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
     super.dispose();
   }
 
+  /// Loads every item; shows an error message on failure.
   Future<void> _loadItems() async {
     setState(() {
       _isLoading = true;
@@ -96,6 +98,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
     }
   }
 
+  /// The items that match the search text and the chosen filters.
   List<Item> get _filteredItems {
     final search = _searchController.text.trim().toLowerCase();
 
@@ -190,6 +193,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
     await _loadItems();
   }
 
+  /// Loading, error, empty or the item grid.
   Widget _buildBody() {
     // Shop-side redesign: grey skeleton cards in the grid while loading
     // (H1), like Browse; the shared error (Retry) and empty views (#28).

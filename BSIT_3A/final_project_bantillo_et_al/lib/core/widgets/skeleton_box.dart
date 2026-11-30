@@ -41,6 +41,7 @@ class SkeletonBox extends StatefulWidget {
   State<SkeletonBox> createState() => _SkeletonBoxState();
 }
 
+/// State for [SkeletonBox]: runs the endless grey pulse animation.
 class _SkeletonBoxState extends State<SkeletonBox>
     with SingleTickerProviderStateMixin {
   // Fades between two greys and back, forever, while on screen.

@@ -47,6 +47,7 @@ class ProfileData {
   final DateTime? privacyConsentAt;
   final ProfileMeasurements? measurements;
 
+  /// True once the customer has accepted the privacy notice.
   bool get hasPrivacyConsent => privacyConsentAt != null;
 }
 
@@ -108,6 +109,7 @@ class ProfileMeasurements {
   final DateTime? consentAt;
   final DateTime? updatedAt;
 
+  /// The measurements as a `profiles` row update.
   Map<String, dynamic> toMap() => {
     'chest': chest,
     'waist': waist,
@@ -118,6 +120,7 @@ class ProfileMeasurements {
     'notes': notes,
   };
 
+  /// True when at least one measurement is filled in.
   bool get hasValues =>
       chest != null ||
       waist != null ||

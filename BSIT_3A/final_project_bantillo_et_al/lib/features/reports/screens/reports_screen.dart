@@ -38,6 +38,7 @@ class ReportsScreen extends StatefulWidget {
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
+/// State for [ReportsScreen]: the chosen time range and each report load.
 class _ReportsScreenState extends State<ReportsScreen> {
   final ReportsService _service = ReportsService();
 
@@ -211,6 +212,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  /// Bar chart of rentals per month.
   Widget _rentalsCard() {
     return ReportCard<List<MonthValue>>(
       title: 'Rentals per month',
@@ -235,6 +237,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  /// Chart of revenue per month.
   Widget _revenueCard() {
     return ReportCard<List<MonthValue>>(
       title: 'Revenue per month',
@@ -258,6 +261,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  /// The most rented items, ranked.
   Widget _topItemsCard() {
     return ReportCard<List<TopItem>>(
       title: 'Most Rented items',

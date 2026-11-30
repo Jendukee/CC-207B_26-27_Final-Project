@@ -84,6 +84,7 @@ class ShopDashboardScreen extends StatefulWidget {
   State<ShopDashboardScreen> createState() => _ShopDashboardScreenState();
 }
 
+/// State for [ShopDashboardScreen]: one load per dashboard section.
 class _ShopDashboardScreenState extends State<ShopDashboardScreen> {
   final ShopDashboardService _service = ShopDashboardService();
 

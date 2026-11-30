@@ -10,7 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:orange150_rental/core/router/navigator_keys.dart';
 import 'package:orange150_rental/core/router/route_names.dart';
-import 'package:orange150_rental/features/shop_bookings/shop_bookings_routes.dart';
+import 'package:orange150_rental/features/routes/shop_bookings_routes.dart';
 
 void main() {
   test('Record payment opens on the root navigator', () {

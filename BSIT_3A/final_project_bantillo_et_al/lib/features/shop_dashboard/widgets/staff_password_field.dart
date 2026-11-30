@@ -46,6 +46,7 @@ class StaffPasswordField extends StatefulWidget {
   State<StaffPasswordField> createState() => _StaffPasswordFieldState();
 }
 
+/// State for [StaffPasswordField]: whether the password is shown.
 class _StaffPasswordFieldState extends State<StaffPasswordField> {
   bool _visible = false;
 

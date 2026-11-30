@@ -53,6 +53,7 @@ class PaymentInstructions extends StatelessWidget {
     );
   }
 
+  /// The payment steps for [method], using the current shop settings.
   Widget _build(BuildContext context, ShopSettingsService service) {
     final theme = Theme.of(context);
     final settings = service.current;

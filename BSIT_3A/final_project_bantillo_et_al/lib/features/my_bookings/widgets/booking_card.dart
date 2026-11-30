@@ -17,6 +17,7 @@ import 'package:orange150_rental/features/my_bookings/widgets/booking_status_bad
 import 'package:orange150_rental/shared/models/customer_booking_tab.dart';
 import 'package:orange150_rental/shared/models/booking_status.dart';
 
+/// One booking in My Bookings: photo, item, dates, status and an optional action.
 class BookingCard extends StatelessWidget {
   const BookingCard({
     super.key,
