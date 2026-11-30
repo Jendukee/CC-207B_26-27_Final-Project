@@ -61,6 +61,8 @@ class Booking {
     // tests that build a Booking without them keep working.
     this.penaltyTotal = 0,
     this.penaltyPaid = 0,
+    this.paymentProofPath,
+    this.paymentProofAt,
   });
 
   /// Builds a booking from a Supabase row.
@@ -100,6 +102,9 @@ class Booking {
       // the migration) or not selected.
       penaltyTotal: (map['penalty_total'] as num? ?? 0).toDouble(),
       penaltyPaid: (map['penalty_paid'] as num? ?? 0).toDouble(),
+      // Payment screenshot (0022); null when none was sent.
+      paymentProofPath: map['payment_proof_path'] as String?,
+      paymentProofAt: optionalDate('payment_proof_at'),
     );
   }
 
@@ -180,6 +185,16 @@ class Booking {
 
   /// Penalty payments recorded so far (bookings.penalty_paid, 0019).
   final double penaltyPaid;
+
+  /// Storage path of the customer's payment screenshot in the private
+  /// payment-proofs bucket (0022), or null.
+  final String? paymentProofPath;
+
+  /// When the screenshot was sent.
+  final DateTime? paymentProofAt;
+
+  /// True when the customer sent a payment screenshot.
+  bool get hasPaymentProof => (paymentProofPath ?? '').isNotEmpty;
 
   /// Penalty still owed in pesos (never negative). Worked out in
   /// centavos so e.g. 900 - 600.1 is exactly 299.90.

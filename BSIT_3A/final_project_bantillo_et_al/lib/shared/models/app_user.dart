@@ -16,10 +16,10 @@ enum UserRole {
 
   /// Parses the text stored in the database. Unknown values become customer.
   static UserRole fromDb(String? value) => switch (value) {
-        'staff' => UserRole.staff,
-        'owner' => UserRole.owner,
-        _ => UserRole.customer,
-      };
+    'staff' => UserRole.staff,
+    'owner' => UserRole.owner,
+    _ => UserRole.customer,
+  };
 
   /// The value stored in profiles.role.
   String get dbValue => name;

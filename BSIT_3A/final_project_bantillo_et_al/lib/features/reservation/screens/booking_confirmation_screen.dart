@@ -20,6 +20,7 @@ import 'package:orange150_rental/core/widgets/contact_shop.dart';
 import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
 import 'package:orange150_rental/core/widgets/payment_instructions.dart';
+import 'package:orange150_rental/core/widgets/payment_proof.dart';
 import 'package:orange150_rental/core/widgets/section_card.dart';
 import 'package:orange150_rental/core/widgets/status_chip.dart';
 import 'package:orange150_rental/features/reservation/services/reservation_service.dart';
@@ -162,6 +163,15 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
             referenceNo: booking.referenceNo,
           ),
         ),
+
+        // 0022: GCash / bank screenshot for the shop to check (not cash).
+        if (booking.preferredPaymentMethod != 'cash')
+          SectionCard(
+            title: 'Payment screenshot',
+            icon: Icons.receipt_long_outlined,
+            margin: gap,
+            child: PaymentProofUpload(booking: booking),
+          ),
 
         SectionCard(
           title: ShopContact.name,

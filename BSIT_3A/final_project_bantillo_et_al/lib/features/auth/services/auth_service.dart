@@ -28,7 +28,7 @@ enum RegisterResult {
 class AuthService {
   /// Uses the shared Supabase client unless a [client] is given (tests).
   AuthService({SupabaseClient? client})
-      : _client = client ?? SupabaseService.client;
+    : _client = client ?? SupabaseService.client;
 
   final SupabaseClient _client;
 

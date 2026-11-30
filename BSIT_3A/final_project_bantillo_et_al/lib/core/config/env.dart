@@ -13,19 +13,21 @@ abstract final class Env {
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 
   /// Supabase anon (public) key. Safe to ship: RLS policies protect data.
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+  );
 
   /// Name of the Supabase Edge Function that talks to Gemini.
-  static const String aiFunctionName =
-      String.fromEnvironment('AI_FUNCTION_NAME');
+  static const String aiFunctionName = String.fromEnvironment(
+    'AI_FUNCTION_NAME',
+  );
 
   /// Keys that are empty or still hold the placeholder from env.example.json.
   static List<String> get missingKeys => [
-        if (_isBlank(supabaseUrl)) 'SUPABASE_URL',
-        if (_isBlank(supabaseAnonKey)) 'SUPABASE_ANON_KEY',
-        if (_isBlank(aiFunctionName)) 'AI_FUNCTION_NAME',
-      ];
+    if (_isBlank(supabaseUrl)) 'SUPABASE_URL',
+    if (_isBlank(supabaseAnonKey)) 'SUPABASE_ANON_KEY',
+    if (_isBlank(aiFunctionName)) 'AI_FUNCTION_NAME',
+  ];
 
   /// True when every required value is present.
   static bool get isConfigured => missingKeys.isEmpty;

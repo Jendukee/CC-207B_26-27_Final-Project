@@ -72,7 +72,7 @@ class ShopBookingsService {
       '$_listColumns, payments(*), '
       'checklists(kind, created_at, late_fee, damage_charge, damage_notes)';
 
-  /// Bookings matching [filter], newest first.
+  /// Bookings matching [filter], oldest submitted first.
   Future<List<ShopBooking>> listBookings(ShopBookingFilter filter) async {
     try {
       var request = _db.from('bookings').select(_listColumns);
@@ -116,7 +116,9 @@ class ShopBookingsService {
           .order('created_at', ascending: false)
           .limit(listLimit);
 
-      final bookings = rows.map(ShopBooking.fromMap).toList();
+      // The newest [listLimit] rows, shown oldest submitted first so staff
+      // serve whoever asked (and paid) first.
+      final bookings = rows.reversed.map(ShopBooking.fromMap).toList();
       if (status == null || filter.penaltyDue) return bookings;
       // Keep only rows whose DISPLAYED status matches the chip.
       return bookings

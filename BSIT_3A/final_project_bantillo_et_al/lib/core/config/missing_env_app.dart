@@ -38,8 +38,11 @@ class MissingEnvApp extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.settings_suggest,
-                      size: 64, color: AppColors.deepRed),
+                  const Icon(
+                    Icons.settings_suggest,
+                    size: 64,
+                    color: AppColors.deepRed,
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'Missing env.json. Copy env.example.json to env.json '
