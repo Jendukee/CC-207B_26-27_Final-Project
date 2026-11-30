@@ -12,7 +12,7 @@
 // Figma "ItemEditorModal": one white card with the fields under labels,
 // two columns on wide screens (item type dropdown + age group toggle,
 // size dropdown + price), condition, description, inclusions and up to 6
-// photos (JPG / PNG / WebP, 750 KB each, first = cover); a footer with
+// photos (up to 3 MB each, bigger ones compressed; first = cover); a footer with
 // Cancel and Save item. Back / Cancel still ask before discarding (H3).
 //
 // OWNER: Member 1.
@@ -29,6 +29,7 @@ import 'package:orange150_rental/core/widgets/error_view.dart';
 import 'package:orange150_rental/core/widgets/loading_view.dart';
 import 'package:orange150_rental/core/widgets/staff_form.dart';
 import 'package:orange150_rental/features/inventory/models/item_form_rules.dart';
+import 'package:orange150_rental/features/inventory/services/photo_compressor.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 import 'package:orange150_rental/features/inventory/services/inventory_service.dart';
 
@@ -168,7 +169,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 
   /// Adds photos from the gallery: at most [ItemFormRules.maxPhotos] in
-  /// total, JPG / PNG / WebP up to 750 KB each. Skipped files are named in
+  /// total. Photos up to 3 MB are kept; bigger ones are compressed to fit
+  /// (PhotoCompressor). Files that are not readable pictures are named in
   /// a snackbar.
   Future<void> _pickPhotos() async {
     final room =
@@ -181,28 +183,44 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       return;
     }
     try {
-      // Resized and compressed on the device so photos stay small.
-      final photos = await _picker.pickMultiImage(
-        maxWidth: 1600,
-        imageQuality: 85,
-      );
+      final photos = await _picker.pickMultiImage();
       if (!mounted || photos.isEmpty) return;
+      if (photos.length > 1 ||
+          await photos.first.length() > ItemFormRules.maxPhotoBytes) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Preparing photos...')),
+        );
+      }
 
       final accepted = <XFile>[];
       final problems = <String>[];
       for (final photo in photos) {
-        final problem = ItemFormRules.photoProblem(
-          photo.name,
-          await photo.length(),
-        );
-        if (problem != null) {
-          problems.add(problem);
-        } else if (accepted.length < room) {
-          accepted.add(photo);
-        } else {
+        if (accepted.length >= room) {
           problems.add('Only 6 photos are allowed; ${photo.name} was skipped.');
+          continue;
         }
+        // Kept as is up to 3 MB; bigger photos are compressed to fit.
+        final prepared = PhotoCompressor.prepare(await photo.readAsBytes());
+        if (prepared == null) {
+          problems.add(
+            '${photo.name} could not be added. Use a JPG, PNG or WebP photo.',
+          );
+          continue;
+        }
+        final base = photo.name.contains('.')
+            ? photo.name.substring(0, photo.name.lastIndexOf('.'))
+            : photo.name;
+        accepted.add(
+          XFile.fromData(
+            prepared.bytes,
+            name: '${base.isEmpty ? 'photo' : base}.${prepared.extension}',
+            mimeType: prepared.extension == 'jpg'
+                ? 'image/jpeg'
+                : 'image/${prepared.extension}',
+          ),
+        );
       }
+      messenger.hideCurrentSnackBar();
       if (!mounted) return;
       setState(() {
         _newPhotos.addAll(accepted);
@@ -534,7 +552,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         StaffSectionHeading(
           title: 'Item photos',
           subtitle:
-              'JPG, PNG, or WebP · up to 750 KB each. The first photo is '
+              'JPG, PNG, or WebP · up to 3 MB each (bigger photos are made smaller '
+              'automatically). The first photo is '
               'the cover.',
           trailing: Text(
             '$count / ${ItemFormRules.maxPhotos} photos',
@@ -802,17 +821,76 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     );
   }
 
-  /// Inclusions: type one, press Add (or Enter); remove one with its x
-  /// (UI audit #40).
+  /// The saved inclusion text for [option], or null when not ticked.
+  String? _savedFor(InclusionOption option) {
+    for (final text in _inclusions) {
+      if (ItemFormRules.matchInclusion(text)?.$1 == option) return text;
+    }
+    return null;
+  }
+
+  /// Ticks / unticks [option]; a ticked option with kinds starts on the
+  /// first kind.
+  void _toggleInclusion(InclusionOption option, bool on) {
+    setState(() {
+      _inclusions.removeWhere(
+        (t) => ItemFormRules.matchInclusion(t)?.$1 == option,
+      );
+      if (on) {
+        _inclusions.add(
+          option.textFor(
+            option.variants.isEmpty ? null : option.variants.first,
+          ),
+        );
+      }
+      _dirty = true;
+    });
+  }
+
+  /// Changes the kind of a ticked [option].
+  void _setInclusionKind(InclusionOption option, String kind) {
+    setState(() {
+      final i = _inclusions.indexWhere(
+        (t) => ItemFormRules.matchInclusion(t)?.$1 == option,
+      );
+      if (i >= 0) _inclusions[i] = option.textFor(kind);
+      _dirty = true;
+    });
+  }
+
+  /// Inclusions: the accessories of the shop's paper form as checkboxes
+  /// (with the kind when it has some), plus "Other" for anything else.
   Widget _inclusionsSection() {
+    final custom = [
+      for (final t in _inclusions)
+        if (ItemFormRules.matchInclusion(t) == null) t,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const StaffSectionHeading(
           title: 'Inclusions',
-          subtitle: 'Add accessories included with the rental.',
+          subtitle:
+              'Tick the accessories included with the rental. Shoe and '
+              'long-sleeve sizes are given by the customer at checkout.',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 520 ? 2 : 1;
+            final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                for (final option in ItemFormRules.inclusionOptions)
+                  SizedBox(width: width, child: _inclusionTile(option)),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        // Anything not on the paper form.
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -824,7 +902,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                 maxLength: 60,
                 onFieldSubmitted: (_) => _addInclusion(),
                 decoration: const InputDecoration(
-                  hintText: 'e.g. Bow tie or Petticoat',
+                  hintText: 'Other accessory, e.g. Veil',
                   counterText: '',
                 ),
               ),
@@ -846,13 +924,13 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
             ),
           ],
         ),
-        if (_inclusions.isNotEmpty) ...[
+        if (custom.isNotEmpty) ...[
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final inclusion in _inclusions)
+              for (final inclusion in custom)
                 InputChip(
                   label: Text(inclusion),
                   backgroundColor: Colors.white,
@@ -868,6 +946,59 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
             ],
           ),
         ],
+      ],
+    );
+  }
+
+  /// One accessory checkbox; when ticked and it has kinds, the kinds show
+  /// as small choice chips under it.
+  Widget _inclusionTile(InclusionOption option) {
+    final saved = _savedFor(option);
+    final kind = saved == null ? null : ItemFormRules.matchInclusion(saved)?.$2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CheckboxListTile(
+          value: saved != null,
+          onChanged: _isSaving
+              ? null
+              : (v) => _toggleInclusion(option, v ?? false),
+          title: Text(option.label, style: const TextStyle(fontSize: 14)),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          activeColor: AppColors.maroon,
+        ),
+        if (saved != null && option.variants.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 40, bottom: 6),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final v in option.variants)
+                  ChoiceChip(
+                    label: Text(v),
+                    selected: kind == v,
+                    onSelected: _isSaving
+                        ? null
+                        : (_) => _setInclusionKind(option, v),
+                    selectedColor: const Color(0xFFF4E8EC),
+                    side: BorderSide(
+                      color: kind == v
+                          ? AppColors.maroon
+                          : AppColors.outlineSoft,
+                    ),
+                    labelStyle: TextStyle(
+                      fontSize: 12,
+                      color: kind == v
+                          ? AppColors.maroon
+                          : AppColors.textOnSoft,
+                    ),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }

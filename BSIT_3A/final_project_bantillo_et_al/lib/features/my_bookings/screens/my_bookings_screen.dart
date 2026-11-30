@@ -46,10 +46,29 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     initialIndex: widget.initialTab.index,
   );
 
+  /// How many bookings are in To pay (the count badge on that tab).
+  int _toPayCount = 0;
+
   @override
   void initState() {
     super.initState();
-    _future = _service.listMyBookings();
+    _future = _track(_service.listMyBookings());
+  }
+
+  /// Keeps [_toPayCount] in step with the loaded bookings.
+  Future<List<MyBooking>> _track(Future<List<MyBooking>> future) {
+    future.then((all) {
+      if (!mounted) return;
+      setState(
+        () => _toPayCount = all
+            .where(
+              (b) =>
+                  CustomerBookingTab.of(b.booking) == CustomerBookingTab.toPay,
+            )
+            .length,
+      );
+    }, onError: (_) {});
+    return future;
   }
 
   @override
@@ -68,7 +87,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
   }
 
   Future<void> _reload() async {
-    final next = _service.listMyBookings();
+    final next = _track(_service.listMyBookings());
     setState(() => _future = next);
     try {
       await next;
@@ -134,7 +153,44 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
               dividerColor: CustomerColors.border,
               tabs: [
                 for (final tab in CustomerBookingTab.values)
-                  Tab(text: tab.label),
+                  tab == CustomerBookingTab.toPay && _toPayCount > 0
+                      // Figma: a small pink count badge next to "To pay".
+                      ? Tab(
+                          child: Semantics(
+                            label: '${tab.label}, $_toPayCount',
+                            excludeSemantics: true,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(tab.label),
+                                const SizedBox(width: 6),
+                                Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 20,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF4E3E6),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '$_toPayCount',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: CustomerColors.brand,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : Tab(text: tab.label),
               ],
             ),
           ),

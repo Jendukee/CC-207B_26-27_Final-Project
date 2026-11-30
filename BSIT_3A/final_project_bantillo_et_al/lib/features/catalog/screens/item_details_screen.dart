@@ -156,7 +156,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Material(
-                      color: Colors.black,
+                      // Figma: rounded, see-through dark square.
+                      color: const Color(0x80000000),
+                      borderRadius: BorderRadius.circular(6),
                       child: BackButton(
                         color: Colors.white,
                         onPressed: () => goBackOr(context, RoutePaths.browse),
@@ -196,7 +198,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                             ),
                           ),
                           child: Text(
-                            saved ? 'Saved to Favorites' : 'Add to Favorites',
+                            saved ? 'Saved to Favorite' : 'Add to Favorite',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -347,6 +349,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: const Color(0xFFFAF8F3),
+        border: Border.all(color: Colors.black),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
@@ -369,7 +372,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(
-                        Icons.check,
+                        Icons.check_box_outlined,
                         size: 16,
                         color: AppColors.warningOrange,
                       ),

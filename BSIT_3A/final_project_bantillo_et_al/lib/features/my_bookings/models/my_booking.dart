@@ -24,6 +24,7 @@ class MyBooking {
   final List<Item> items;
 
   /// Item names for list display, e.g. "Ivory Ball Gown, Barong".
-  String get itemNames =>
-      items.isEmpty ? 'Booking ${booking.referenceNo}' : items.map((e) => e.name).join(', ');
+  String get itemNames => items.isEmpty
+      ? 'Booking ${booking.referenceNo}'
+      : items.map((e) => e.name).join(', ');
 }

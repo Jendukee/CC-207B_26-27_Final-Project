@@ -43,6 +43,36 @@ enum BrowseCategory {
   ItemFilter get filter => ItemFilter(types: types, ageGroup: ageGroup);
 }
 
+/// Which sizes the size filters show for the chosen age group.
+abstract final class SizeRules {
+  /// Kids' sizes for Kids, adult sizes for Adults, all sizes (no repeats)
+  /// when no age group is chosen.
+  static List<String> sizesFor(
+    Map<AgeGroup, List<String>> byAge,
+    AgeGroup? ageGroup,
+  ) {
+    if (ageGroup != null) return byAge[ageGroup] ?? const [];
+    return {for (final list in byAge.values) ...list}.toList()..sort();
+  }
+
+  /// [filter] with [ageGroup] set (null = all ages); a chosen size that
+  /// the new age group does not have is cleared.
+  static ItemFilter withAgeGroup(
+    ItemFilter filter,
+    AgeGroup? ageGroup,
+    Map<AgeGroup, List<String>> byAge,
+  ) {
+    var next = ageGroup == null
+        ? filter.copyWith(clearAgeGroup: true)
+        : filter.copyWith(ageGroup: ageGroup);
+    final size = next.size;
+    if (size != null && !sizesFor(byAge, ageGroup).contains(size)) {
+      next = next.copyWith(clearSize: true);
+    }
+    return next;
+  }
+}
+
 /// Price chips in the filter sheet.
 enum PriceRange {
   /// Below 1,500.

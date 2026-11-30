@@ -7,6 +7,7 @@
 //
 // OWNER: Member 1.
 
+import 'package:orange150_rental/features/catalog/models/keyword_tags.dart';
 import 'package:orange150_rental/shared/models/item.dart';
 
 /// Criteria passed to CatalogService.searchItems.
@@ -21,7 +22,25 @@ class ItemFilter {
     this.minPrice,
     this.maxPrice,
     this.eventDate,
+    this.style,
+    this.color,
+    this.material,
+    this.sleeve,
   });
+
+  /// Style ("Type" dropdown under the search bar, e.g. Ballgown), matched
+  /// from the item's name and description like [color].
+  final KeywordTag? style;
+
+  /// Color, material and sleeve type: matched from the item's name and
+  /// description (keyword_tags.dart), since items have no such columns.
+  final KeywordTag? color;
+
+  /// See [color].
+  final KeywordTag? material;
+
+  /// See [color].
+  final KeywordTag? sleeve;
 
   /// Free-text search on name/description.
   final String query;
@@ -55,6 +74,10 @@ class ItemFilter {
     size,
     minPrice ?? maxPrice,
     eventDate,
+    style,
+    color,
+    material,
+    sleeve,
   ].where((value) => value != null).length;
 
   /// Copy with some fields changed. Because null means "keep", use the
@@ -74,6 +97,14 @@ class ItemFilter {
     bool clearPrice = false,
     DateTime? eventDate,
     bool clearEventDate = false,
+    KeywordTag? style,
+    bool clearStyle = false,
+    KeywordTag? color,
+    bool clearColor = false,
+    KeywordTag? material,
+    bool clearMaterial = false,
+    KeywordTag? sleeve,
+    bool clearSleeve = false,
   }) {
     return ItemFilter(
       query: query ?? this.query,
@@ -84,11 +115,41 @@ class ItemFilter {
       minPrice: clearPrice ? null : (minPrice ?? this.minPrice),
       maxPrice: clearPrice ? null : (maxPrice ?? this.maxPrice),
       eventDate: clearEventDate ? null : (eventDate ?? this.eventDate),
+      style: clearStyle ? null : (style ?? this.style),
+      color: clearColor ? null : (color ?? this.color),
+      material: clearMaterial ? null : (material ?? this.material),
+      sleeve: clearSleeve ? null : (sleeve ?? this.sleeve),
     );
   }
 
   /// The same search text with every filter removed (the sheet's Reset).
   ItemFilter reset() => ItemFilter(query: query);
+
+  /// How many FUNNEL-sheet categories are on: type, age group, price and
+  /// event date. (Size and the keyword dropdowns only narrow the results.)
+  int get funnelCount => [
+    type,
+    ageGroup,
+    minPrice ?? maxPrice,
+    eventDate,
+  ].where((value) => value != null).length;
+
+  /// The search bar only searches: once a funnel category is on, the typed
+  /// [searchText] is ignored and the funnel decides the results. The
+  /// dropdowns under the search bar (size, type, color, material, sleeve)
+  /// narrow either one. With no funnel category on, the text is used.
+  ItemFilter forSearch(String searchText) =>
+      copyWith(query: funnelCount > 0 ? '' : searchText);
+
+  /// This filter without the dropdowns under the search bar: the "base"
+  /// items whose types, colors, sizes... the dropdowns offer.
+  ItemFilter withoutDropdowns() => copyWith(
+    clearSize: true,
+    clearStyle: true,
+    clearColor: true,
+    clearMaterial: true,
+    clearSleeve: true,
+  );
 
   /// True when [item] passes every set criterion except [eventDate]
   /// (checked by the database). Used by CatalogService.searchItems.
@@ -108,6 +169,10 @@ class ItemFilter {
     if (s.isNotEmpty && item.size.toLowerCase() != s) return false;
     if (minPrice != null && item.price < minPrice!) return false;
     if (maxPrice != null && item.price > maxPrice!) return false;
+    if (style != null && !style!.matches(item)) return false;
+    if (color != null && !color!.matches(item)) return false;
+    if (material != null && !material!.matches(item)) return false;
+    if (sleeve != null && !sleeve!.matches(item)) return false;
     return true;
   }
 }

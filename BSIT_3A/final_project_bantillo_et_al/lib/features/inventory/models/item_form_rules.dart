@@ -4,8 +4,59 @@
 
 import 'package:orange150_rental/shared/models/item.dart';
 
+/// One accessory on the shop's paper form, with its kinds when it has
+/// some (e.g. Gloves: Satin / Knitted / Sequin).
+class InclusionOption {
+  /// Creates the option.
+  const InclusionOption(this.label, [this.variants = const []]);
+
+  /// Name shown next to the checkbox and saved in items.inclusions.
+  final String label;
+
+  /// Kinds staff pick from; empty when there are none.
+  final List<String> variants;
+
+  /// The saved text: "Crown", or "Gloves (Satin)" with a kind.
+  String textFor(String? variant) =>
+      variant == null ? label : '$label ($variant)';
+}
+
 /// Size choices, photo limits and checks for the item form.
 abstract final class ItemFormRules {
+  /// The accessories on the shop's paper reservation form, as checkboxes.
+  /// Shoe and long-sleeve SIZES are given by the customer at checkout.
+  static const List<InclusionOption> inclusionOptions = [
+    InclusionOption('Earrings & necklace'),
+    InclusionOption('Crown'),
+    InclusionOption('Gloves', ['Satin', 'Knitted', 'Sequin']),
+    InclusionOption('Cape', ['Girl', 'Boy']),
+    InclusionOption('Tulle'),
+    InclusionOption('Shoes'),
+    InclusionOption('Back collar', ['With feathers', 'No feathers']),
+    InclusionOption('Ribbon'),
+    InclusionOption('Filipiniana sleeves'),
+    InclusionOption('Bowtie / Necktie / Brooch', [
+      'Bowtie',
+      'Necktie',
+      'Brooch',
+    ]),
+    InclusionOption('Long sleeves'),
+    InclusionOption('Pillow (bearer)'),
+  ];
+
+  /// The option and kind that [text] was saved from, or null for a
+  /// custom inclusion. Case-insensitive.
+  static (InclusionOption, String?)? matchInclusion(String text) {
+    final t = text.trim().toLowerCase();
+    for (final option in inclusionOptions) {
+      if (t == option.label.toLowerCase()) return (option, null);
+      for (final v in option.variants) {
+        if (t == option.textFor(v).toLowerCase()) return (option, v);
+      }
+    }
+    return null;
+  }
+
   /// Item type choices, named like the customer Browse tabs (Gowns, Dress,
   /// Suit; see ItemType.tabs).
   static final List<(ItemType, String)> typeOptions = [
@@ -52,25 +103,9 @@ abstract final class ItemFormRules {
   /// Most photos an item can have.
   static const int maxPhotos = 6;
 
-  /// Largest photo file allowed, in bytes (750 KB).
-  static const int maxPhotoBytes = 750 * 1024;
-
-  /// File types allowed.
-  static const Set<String> photoExtensions = {'jpg', 'jpeg', 'png', 'webp'};
-
-  /// Why the photo [fileName] of [bytes] bytes cannot be added, or null
-  /// when it is fine.
-  static String? photoProblem(String fileName, int bytes) {
-    final dot = fileName.lastIndexOf('.');
-    final ext = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
-    if (!photoExtensions.contains(ext)) {
-      return '$fileName is not a JPG, PNG or WebP photo.';
-    }
-    if (bytes > maxPhotoBytes) {
-      return '$fileName is larger than 750 KB.';
-    }
-    return null;
-  }
+  /// Largest photo file uploaded, in bytes (3 MB). Bigger photos are
+  /// compressed first (PhotoCompressor).
+  static const int maxPhotoBytes = 3 * 1024 * 1024;
 
   /// Longest item name (same as the database check).
   static const int maxNameLength = 120;
