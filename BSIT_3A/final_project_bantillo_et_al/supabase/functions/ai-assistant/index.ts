@@ -3,7 +3,7 @@
 
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY")?.trim() ?? "";
 const GEMINI_MODEL =
-  Deno.env.get("GEMINI_MODEL")?.trim() || "gemini-2.5-flash";
+  Deno.env.get("GEMINI_MODEL")?.trim() || "gemini-3.5-flash-lite";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
